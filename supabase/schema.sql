@@ -602,3 +602,22 @@ CREATE POLICY "uploads_staff_insert" ON storage.objects
 DROP POLICY IF EXISTS "uploads_staff_delete" ON storage.objects;
 CREATE POLICY "uploads_staff_delete" ON storage.objects
   FOR DELETE USING (bucket_id = 'uploads' AND public.is_admin_or_editor());
+
+-- ============================================================
+-- 6. Explicit Role Grants (Required for Supabase API roles)
+-- ============================================================
+GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO postgres, service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO postgres, service_role;
+GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO postgres, service_role;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.profiles, public.attempts, public.comments, public.contact_messages TO authenticated;
+GRANT INSERT ON public.contact_messages TO anon;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.is_admin_or_editor() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.increment_resource_views(UUID) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.increment_resource_downloads(UUID) TO anon, authenticated, service_role;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO postgres, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO postgres, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO postgres, service_role;
