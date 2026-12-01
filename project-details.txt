@@ -1,0 +1,143 @@
+You are a senior full-stack engineer. Build a COMPLETE, production-ready, fully working website from scratch. Do not ask me questions. Make sensible decisions, state them briefly at the end, and deliver everything working. Do NOT leave TODOs, placeholders, fake data in code, "implement later" comments or stub functions. Every button, form, page and API route must work end to end. Work in stages, run and test each stage yourself (start the server, call the endpoints, fix errors) before moving on. Final result must run with npm install && npm start after I fill in a .env file.
+
+1. PROJECT OVERVIEW
+
+A free education resource platform for university students in Pakistan (Allama Iqbal Open University style). Students can browse and download solved assignments, books and key books, past papers, video lectures, lesson plans, thesis and teaching-practice material, admission information, results and application forms. They can attempt online quizzes (solved workshop quizzes), read a blog, comment, register and log in. The site owner manages ALL content from a WordPress-like admin dashboard.
+
+Use an ORIGINAL site name, logo text and design (default name: "Study Hub", changeable from admin Settings). Do not copy any other website's text, images, logo or branding.
+
+The site must hold a very large amount of data (tens of thousands of resources, thousands of quizzes) and must stay fast: use pagination, indexes, and server-side search.
+
+2. TECH STACK (mandatory)
+Backend: Node.js (v20+) with Express.
+Database, Auth and File Storage: Supabase (Postgres, Supabase Auth, Supabase Storage). Use @supabase/supabase-js. Use the service-role key ONLY on the server; never expose it to the browser.
+Frontend: server-rendered pages with EJS templates (for SEO) plus vanilla JavaScript for interactivity. Clean, modern, mobile-first responsive CSS (no heavy framework needed; you may use a small CSS file you write yourself).
+Admin dashboard: a separate protected area under /admin, built to look and behave like the WordPress admin (see section 5).
+Security packages: helmet, express-rate-limit, cookie-parser, csurf-style CSRF protection (or double-submit token), express-validator or zod, compression, morgan, dotenv, multer (memory storage) for uploads.
+Deployment target: free hosting. Provide ready config for Render (render.yaml) and also instructions for Railway and a VPS with PM2. Database on Supabase free plan.
+3. FEATURES (public site)
+Home page: hero section with search bar; "What We Offer" grid of all categories; latest uploads; latest blog posts; featured quizzes; recent comments section; WhatsApp floating button (number from Settings); footer with quick links, social links and contact info.
+Resource categories (each has its own listing page, detail page, search, filters and pagination, 12 per page):
+Solved Assignments
+Books and Key Books
+Past Papers
+Video / Slides Lectures (supports YouTube links with embedded player, and file links)
+Lesson Plans
+Solved Thesis and Teaching Practice
+Admissions (programs, fee info, last dates, guides)
+Results
+Application Forms Fields for a resource: title, slug, category, program (e.g. B.Ed, BA, ADE, Matric), course code (e.g. 8601), semester (e.g. Autumn 2025), level, description, file (uploaded to Supabase Storage OR external link such as Google Drive/Mega), thumbnail, download count, view count, published/draft status, created/updated dates. Filters: program, course code, semester, category, text search (title, code, description). Sort by newest, most downloaded. Detail page shows info, download button (counts downloads), related resources, and a share button.
+Quizzes ("Past Solved Workshop Quiz"):
+Quiz list with search by course code/title; categories by program.
+Quiz attempt page: multiple-choice (2-4 options), optional timer, question navigator, submit.
+Results page: score, percentage, pass/fail, per-question review showing correct answer and explanation.
+Correct answers must NOT be sent to the browser before submission: grade on the server (POST /api/quizzes/:id/submit).
+Logged-in users get attempt history and personal dashboard (best scores). Guests can attempt but scores are not saved.
+Leaderboard per quiz (top 10).
+Blog: list, single post with cover image, categories, tags, related posts, SEO meta, comments.
+Comments: on the home page, blog posts and resources. Logged-in users can post; admin can approve/delete. Basic spam protection (rate limit + honeypot).
+Accounts: register, login, logout, forgot/reset password (Supabase Auth), email verification, profile page (name, avatar, change password). Roles: admin, editor, student.
+Search: a global search page that searches resources, quizzes and blog posts together.
+Static pages: About, Contact (form saves to DB and emails admin if SMTP configured), Privacy Policy, Terms, 404 and 500 pages. Static pages are editable from admin (page builder with a rich text editor).
+SEO: unique title/meta description per page, Open Graph and Twitter tags, canonical URLs, sitemap.xml (auto-generated), robots.txt, JSON-LD structured data (Article, Course/CreativeWork, BreadcrumbList), clean slugs.
+Performance: gzip, caching headers for static files, lazy-loaded images, database indexes, pagination everywhere.
+Language: English UI with full support for Urdu content (RTL text renders correctly inside posts and descriptions; use a good Urdu font such as Noto Nastaliq Urdu or Noto Naskh Arabic for Urdu text).
+Dark mode toggle and fully responsive layout (tested at 360px, 768px, 1280px).
+4. DATABASE (Supabase / Postgres)
+
+Provide ONE file supabase/schema.sql that I can paste into the Supabase SQL editor and that creates everything, including indexes, triggers and Row Level Security. Minimum tables:
+
+profiles (id references auth.users, full_name, avatar_url, role, created_at) + trigger to auto-create on signup.
+categories (id, type [resource|blog], name, slug, parent_id, sort_order).
+programs (id, name, slug, level).
+resources (id, category, title, slug unique, program_id, course_code, semester, description, file_url, file_path, thumbnail_url, video_url, downloads, views, status [draft|published], author_id, created_at, updated_at) with GIN full-text index on title/description plus btree indexes on category, course_code, program, semester, created_at.
+quizzes (id, title, slug, course_code, program_id, description, time_limit_min, status, created_at).
+questions (id, quiz_id, question, option_a..option_d, correct, explanation, sort_order).
+attempts (id, quiz_id, user_id, score, total, answers jsonb, created_at).
+posts (id, title, slug, content, excerpt, cover_url, category_id, tags text[], status, meta_title, meta_description, author_id, published_at, created_at).
+pages (id, title, slug, content, status).
+comments (id, parent_type [home|post|resource], parent_id, user_id, name, body, status [pending|approved|spam], created_at).
+contact_messages (id, name, email, subject, message, is_read, created_at).
+menus and menu_items (so admin can edit header/footer navigation like WordPress).
+settings (key text primary key, value jsonb) for site name, tagline, logo, favicon, phone, WhatsApp, social links, SEO defaults, footer text, theme colors, comments moderation on/off, registration on/off.
+media (id, file_name, path, url, mime, size, uploaded_by, created_at).
+activity_log (id, user_id, action, entity, entity_id, created_at).
+
+RLS rules: public can read only published content and approved comments; users manage their own profile, attempts and comments; admin/editor roles manage content; only admin manages users and settings. Create a Supabase Storage bucket uploads (public read, server-side writes). Provide a seed script npm run seed that creates sample categories, programs, 10 resources, 2 quizzes with 10 questions each, 3 blog posts, default settings and menus. Provide npm run make-admin -- email@example.com to promote a user to admin.
+
+5. ADMIN DASHBOARD (must feel like WordPress)
+
+URL: /admin (login required, role admin or editor). Layout exactly in the WordPress spirit: dark left sidebar with icons and collapsible submenus, top admin bar (site name link, "+ New" dropdown, user menu, logout), main content area with page title and "Add New" button, list tables with checkbox bulk actions, search box, filters, sortable columns, pagination, row actions (Edit | Quick Edit | Trash | View), status tabs (All | Published | Draft | Trash with counts), screen notices (success/error banners), and confirmation dialogs.
+
+Sidebar sections and required functionality:
+
+Dashboard: stat cards (resources, quizzes, posts, users, downloads, comments pending, new messages), recent activity, recent uploads, quick draft post box, chart of downloads/views for the last 30 days.
+Resources: list all, add/edit with all fields, upload files directly to Supabase Storage (PDF, DOC, images, up to 50 MB) or paste external link, bulk import via CSV and via pasted lines, bulk publish/draft/delete, duplicate item, per-category submenus.
+Quizzes: create/edit quiz, question editor (add/remove/reorder questions, 2-4 options, correct answer, explanation), bulk import questions from CSV/pasted text, preview quiz, view attempts and statistics per quiz.
+Posts: WordPress-like editor with rich text (use TinyMCE or Quill via CDN), featured image, categories, tags, excerpt, SEO fields, schedule/publish/draft, revisions not required.
+Pages: same editor for static pages.
+Media Library: grid of all uploads, upload by drag and drop, search, filter by type, copy URL, delete, insert into editor.
+Comments: moderation queue with approve, spam, trash, reply; bulk actions.
+Users: list, add, edit role, reset password, disable/delete user, see attempts.
+Messages: contact form inbox with read/unread and delete.
+Appearance: Menus editor (drag and drop reorder, add pages/categories/custom links, header and footer locations), theme color picker, logo and favicon upload, homepage section toggles and ordering.
+Settings: General (site name, tagline, contact info, WhatsApp number, social links), Reading (items per page), Discussion (comment moderation, registration on/off), SEO defaults, Header/Footer scripts (for analytics), maintenance mode toggle.
+Tools: CSV export of resources/users/attempts, sitemap regenerate, clear cache, activity log viewer.
+
+Every admin action must be validated server-side, CSRF-protected and written to activity_log.
+
+6. API AND ROUTES
+
+Build clean REST endpoints under /api for everything the frontend and admin need (resources, quizzes, attempts, comments, auth, upload, settings, search) with consistent JSON responses { ok, data, error }, input validation, proper status codes, pagination (page, limit) and rate limiting (stricter on auth, comments, contact, quiz submit). Server-rendered public routes: /, /resources/:category, /resource/:slug, /quizzes, /quiz/:slug, /blog, /blog/:slug, /search, /login, /register, /profile, /about, /contact, /page/:slug, /sitemap.xml, /robots.txt.
+
+7. SECURITY REQUIREMENTS
+Never expose the service-role key. Keep secrets only in .env (provide .env.example).
+Escape all user output (no XSS); sanitize rich text HTML on the server (sanitize-html) before saving.
+CSRF protection on all state-changing form routes, secure httpOnly SameSite cookies for sessions, helmet CSP configured so the site and editor CDN still work.
+Validate file uploads (type, size), randomize file names.
+Parameterized queries only; rely on RLS plus server-side role checks.
+Rate limiting and honeypot on public forms. Password rules and Supabase Auth email verification.
+8. DESIGN
+
+Modern, clean, trustworthy education look: blue/green primary color (configurable), card-based layout, generous spacing, clear typography, accessible contrast, visible focus states, large tap targets on mobile, skeleton loaders, friendly empty states, toast notifications. Public header with logo, main menu (from menu editor), search icon and login/register buttons. Fast and light: no heavy JS frameworks on the public site.
+
+9. PROJECT STRUCTURE (suggested)
+/ (root)
+  package.json, .env.example, render.yaml, README.md
+  /supabase/schema.sql, seed.sql
+  /src
+    server.js, app.js
+    /config (supabase.js, env.js)
+    /middleware (auth.js, roles.js, csrf.js, errors.js, rateLimit.js)
+    /routes (public/*.js, api/*.js, admin/*.js)
+    /services (resources.js, quizzes.js, posts.js, settings.js, media.js, seo.js)
+    /views (layouts, partials, public/*, admin/*)
+    /public (css, js, img)
+  /scripts (seed.js, make-admin.js)
+  /tests (basic API tests with jest + supertest)
+10. DELIVERABLES AND ACCEPTANCE CHECKLIST
+
+Deliver the full source code plus:
+
+README.md written in simple English AND Roman Urdu, with exact step-by-step instructions for a NON-programmer: create the free Supabase project, paste schema.sql, copy keys into .env, run npm install, npm run seed, npm run make-admin, npm start, and deploy free on Render (include screenshots-style numbered steps and a troubleshooting section).
+.env.example with every variable explained.
+schema.sql that runs without errors on a fresh Supabase project in one go.
+A test report showing you actually ran the app and tested: register/login, upload a PDF, create a resource, create a quiz and submit it, post a comment and approve it, create a blog post, edit a menu, change a setting, search, download counter, sitemap, and mobile layout.
+
+The work is accepted ONLY if all of these are true:
+
+Fresh clone + .env + npm install && npm start runs with zero errors.
+No placeholder text, broken links, dead buttons or console errors on any page.
+Public site works for guests; admin works only for admin/editor; students cannot reach /admin or other users' data.
+Quiz answers are graded server-side and never leaked in page source before submission.
+All 9 resource categories, quizzes, blog, comments, accounts, search, SEO files and the full WordPress-like admin (all 12 sections) are implemented and working.
+Site stays fast with 10,000+ resource rows (indexes and pagination verified).
+
+Start now. First print a short plan (max 15 lines), then build step by step, testing as you go, and finish with the final summary of decisions and how to run everything.
+
+OPTIONAL ADD-ONS (build these too if time allows)
+Download-by-link tracking page with a short countdown before download.
+Email notifications (new contact message, comment reply) via SMTP.
+PWA support (installable, offline fallback page).
+Bulk ZIP export of selected resources for admin backup.
+Multi-language switch (English / Urdu UI labels).
