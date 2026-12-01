@@ -1,0 +1,160 @@
+================================================================================
+STUDY HUB — COMPETITIVE UPGRADE ROADMAP (100x BETTER THAN TRADITIONAL PORTALS)
+Target Benchmark: Surpass standard static AIOU blogs (e.g. joheraiou.com) in
+speed, UX, student tools, interactive quizzes, SEO, and admin automation.
+Note: 100% original branding, design, and content — zero copying.
+================================================================================
+
+1. WHY TRADITIONAL EDUCATION BLOGS FALL SHORT (GAP ANALYSIS)
+--------------------------------------------------------------------------------
+Typical static WordPress AIOU portals suffer from:
+- Cluttered layouts overloaded with intrusive ads and broken external links.
+- No unified Course-Code Finder (students must click 5+ pages to find 8601
+  assignments, books, past papers, and quizzes separately).
+- Static text-only "solved quiz" blog posts instead of real timed interactive
+  MCQ tests with instant grading, explanations, and retry-wrong-only modes.
+- No filter for Assignment Format (Handwritten vs. MS Word .docx vs. Typed PDF)
+  or Medium (English vs. Urdu).
+- No in-browser PDF preview before downloading.
+- No personal student workspace (saved bookmarks, progress, or best quiz scores).
+- No interactive student utilities (Assignment Cover Page Generator, Marks/GPA
+  Estimator, Missing Course Request Board).
+
+Study Hub ALREADY beats them on architecture (Node.js + Supabase + server-graded
+quizzes + dark mode + Urdu RTL + WordPress-style admin). Below is the exact
+roadmap of changes to make it 100,000x better.
+
+
+2. PHASE 1 — IMMEDIATE HIGH-IMPACT UX & CONTENT UPGRADES (PRIORITY: HIGH)
+--------------------------------------------------------------------------------
+[1.1] Unified "Course Code Smart Finder" (Hero + Header Live Search)
+- Typing a code like "8601" or "1423" shows an instant live dropdown grouping:
+  * Solved Assignments (with Assignment #1 / #2 & format badges)
+  * Books & Key Books
+  * Past Papers (5-Year Archive)
+  * Workshop Quizzes
+  * Lesson Plans / Thesis / Video Lectures
+- Clicking goes straight to the exact resource or opens a unified Course Hub:
+  /course/8601 (ONE page showing ALL materials + quizzes for course 8601!).
+
+[1.2] Program-Wise Degree Hubs (/program/:slug)
+- Dedicated landing pages for Matric, FA/I.Com, BA/ADA, ADE, B.Ed (1.5/2.5/4),
+  BS, and MA/M.Ed.
+- Students pick their program once from the Home Hero chips and browse
+  semester-wise course codes without hunting through menus.
+
+[1.3] Rich Resource Metadata (Format, Assignment #, Medium, File Size)
+- Add columns to `resources` table:
+  * `format`: 'PDF' | 'MS Word (DOCX)' | 'Handwritten' | 'Slides' | 'Video'
+  * `assignment_no`: 'Assignment 1' | 'Assignment 2' | 'Full Book' | '5-Year Pack'
+  * `medium`: 'English' | 'Urdu' | 'Both'
+  * `file_size_label`: e.g. '2.4 MB'
+- Add filter chips on category pages so students can filter specifically for
+  Handwritten vs. Word vs. PDF and English vs. Urdu medium.
+
+[1.4] In-Browser PDF & Document Previewer
+- On `/resource/:slug`, add a clean collapsible "Preview Document" panel
+  (embedded PDF/Google Docs viewer for PDFs/DOCX) so students can verify the
+  first pages before clicking Download.
+
+[1.5] Live University Notice Board / Urgent Alerts Strip
+- Top announcement ticker/cards editable from Admin (e.g., "Autumn 2025
+  Admissions Last Date", "B.Ed Workshop Schedule Live", "Assignment 1 Due").
+- Configurable urgent badges, expiry date, and CTA link.
+
+
+3. PHASE 2 — EXCLUSIVE STUDENT SUPER-TOOLS (COMPETITOR KILLERS)
+--------------------------------------------------------------------------------
+[2.1] Interactive Assignment Cover Page Generator (/tools/cover-page)
+- Students enter: Name, Student ID / Roll No, Course Code, Course Title,
+  Assignment No (1 or 2), Semester, Tutor Name & Address.
+- Generates a clean, official-looking, print-ready A4 Cover Page (Print / Save
+  as PDF directly in browser) — zero registration required!
+
+[2.2] Assignment + Exam Marks & CGPA Calculator (/tools/gpa-calculator)
+- Interactive calculator for AIOU-style weighting (e.g. Assignments 30% + Final
+  Exam 70%, minimum pass thresholds) and semester GPA / CGPA estimator.
+
+[2.3] Next-Level Workshop Quiz Engine Upgrades
+- Add **3 Modes** on `/quiz/:slug`:
+  1. Exam Mode (timed, answers hidden until submit — already built)
+  2. Flashcard / Study Mode (flip card to see answer & explanation one by one)
+  3. Retry Wrong Answers Only (instant focused revision after finishing)
+- Add "Bookmark Difficult Question" for logged-in students.
+- Add "Printable Revision Sheet" button (prints clean Q&A sheet after quiz).
+
+[2.4] "My Study Folder" (Bookmarks & Progress Tracker)
+- Logged-in students can click "Save to Study Folder" on any assignment, book,
+  past paper, or quiz, and track "To Do / Submitted" status on `/profile`.
+
+[2.5] Missing Resource Request & Upvote Board (/requests)
+- If a student searches for a course code and finds 0 results, show a 1-click
+  "Request This Course Code" button.
+- Students can upvote existing requests; Admin sees the most-requested course
+  codes in `/admin` so they upload what students actually want!
+
+
+4. PHASE 3 — VISUAL POLISH, CONVERSION & SEO DOMINANCE
+--------------------------------------------------------------------------------
+[3.1] Homepage Redesign Upgrade
+- Hero with Program Quick-Pills (Matric | FA | BA/ADA | ADE | B.Ed | BS | MA)
+  + Live Course-Code Autocomplete Search + Live Stats Counter (Resources,
+  Quizzes, Free Downloads).
+- "Trending This Week" course codes strip (e.g. 8601, 8602, 8613, 1423, 417).
+- Clean skeleton loading cards and zero visual clutter.
+
+[3.2] Unified Course Code Hub (/course/:code)
+- Auto-generated SEO page per course code (e.g., `/course/8601`) combining:
+  * Solved Assignments for 8601
+  * Books & Key Books for 8601
+  * Past Papers for 8601
+  * Workshop Quizzes for 8601
+  * Lesson Plans / Thesis for 8601
+- Includes `Course` + `FAQPage` JSON-LD structured data so Google ranks Study
+  Hub above cluttered blogs!
+
+[3.3] One-Click Formatted WhatsApp Share
+- Every resource and quiz gets a dedicated "Share on WhatsApp" button that formats:
+  Title + Course Code + Semester + Direct Link for university WhatsApp groups.
+
+
+5. PHASE 4 — ADMIN SUPERPOWERS & GROWTH TOOLS
+--------------------------------------------------------------------------------
+[4.1] Search Demand Analytics in Admin Dashboard
+- Log searched keywords with 0 results into `search_logs` table and show
+  "Top Missing Searches" widget on `/admin` Dashboard.
+
+[4.2] Announcements & Ad/Sponsor Slot Manager (Clean & Non-Intrusive)
+- Admin → Appearance gets clean optional Banner/Ad slots (Header below nav,
+  Sidebar, Download countdown page) toggleable ON/OFF without touching code.
+
+[4.3] Broken Link Health Checker in Admin Tools
+- Button in `/admin/tools` that checks external `file_url` links (HEAD request)
+  and flags broken/404 links so the site stays 100% reliable.
+
+[4.4] Community Contributor Submission Queue (Optional Toggle)
+- Allow verified students/teachers to submit notes/assignments to a `pending`
+  review queue; Admin reviews and publishes in 1 click.
+
+
+6. IMPLEMENTATION PLAN (FILES TO UPDATE WHEN WE START BUILDING)
+--------------------------------------------------------------------------------
+1. Database Migration (`supabase/migrations/20261201000001_upgrades.sql`):
+   - Alter `resources`: add `format`, `assignment_no`, `medium`, `file_size_label`.
+   - New tables: `bookmarks`, `resource_requests`, `announcements`, `search_logs`.
+2. Backend Services & Routes:
+   - `src/services/tools.js` & `src/routes/public/index.js`:
+     `/course/:code`, `/program/:slug`, `/tools/cover-page`,
+     `/tools/gpa-calculator`, `/requests`, `/api/autocomplete`.
+   - `src/routes/admin/index.js`: Announcements CRUD, Requests manager,
+     Missing Searches widget, Broken Link Checker.
+3. Frontend Views & JS:
+   - Live Course-Code Autocomplete in `src/public/js/main.js`.
+   - In-browser PDF preview modal/embed in `resource-detail.ejs`.
+   - Flashcard & Retry-Wrong modes in `quiz-attempt.ejs`.
+   - Modern Hero Program Chips, Notice Ticker, and WhatsApp Share buttons.
+
+================================================================================
+READY TO BUILD? Tell me "Phase 1 start karo" (or "sab phases start karo") and I
+will implement, test, and push each stage directly to GitHub + live Supabase!
+================================================================================
