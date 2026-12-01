@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles(role);
 CREATE INDEX IF NOT EXISTS idx_profiles_email ON public.profiles(email);
 
+DROP TRIGGER IF EXISTS trg_profiles_updated_at ON public.profiles;
 CREATE TRIGGER trg_profiles_updated_at
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -136,6 +137,7 @@ CREATE INDEX IF NOT EXISTS idx_resources_semester ON public.resources(semester);
 CREATE INDEX IF NOT EXISTS idx_resources_status_created ON public.resources(status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_resources_downloads ON public.resources(downloads DESC);
 
+DROP TRIGGER IF EXISTS trg_resources_updated_at ON public.resources;
 CREATE TRIGGER trg_resources_updated_at
   BEFORE UPDATE ON public.resources
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -160,6 +162,7 @@ CREATE INDEX IF NOT EXISTS idx_quizzes_status_created ON public.quizzes(status, 
 CREATE INDEX IF NOT EXISTS idx_quizzes_course_code ON public.quizzes(course_code);
 CREATE INDEX IF NOT EXISTS idx_quizzes_program_id ON public.quizzes(program_id);
 
+DROP TRIGGER IF EXISTS trg_quizzes_updated_at ON public.quizzes;
 CREATE TRIGGER trg_quizzes_updated_at
   BEFORE UPDATE ON public.quizzes
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -220,6 +223,7 @@ CREATE INDEX IF NOT EXISTS idx_posts_status_pub ON public.posts(status, publishe
 CREATE INDEX IF NOT EXISTS idx_posts_category ON public.posts(category_id);
 CREATE INDEX IF NOT EXISTS idx_posts_tags_gin ON public.posts USING GIN (tags);
 
+DROP TRIGGER IF EXISTS trg_posts_updated_at ON public.posts;
 CREATE TRIGGER trg_posts_updated_at
   BEFORE UPDATE ON public.posts
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -239,6 +243,7 @@ CREATE TABLE IF NOT EXISTS public.pages (
 
 CREATE INDEX IF NOT EXISTS idx_pages_slug_status ON public.pages(slug, status);
 
+DROP TRIGGER IF EXISTS trg_pages_updated_at ON public.pages;
 CREATE TRIGGER trg_pages_updated_at
   BEFORE UPDATE ON public.pages
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -300,6 +305,7 @@ CREATE TABLE IF NOT EXISTS public.settings (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+DROP TRIGGER IF EXISTS trg_settings_updated_at ON public.settings;
 CREATE TRIGGER trg_settings_updated_at
   BEFORE UPDATE ON public.settings
   FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
@@ -426,100 +432,136 @@ ALTER TABLE public.activity_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.daily_metrics ENABLE ROW LEVEL SECURITY;
 
 -- Profiles
+DROP POLICY IF EXISTS "profiles_select_own_or_admin" ON public.profiles;
 CREATE POLICY "profiles_select_own_or_admin" ON public.profiles
   FOR SELECT USING (auth.uid() = id OR public.is_admin());
 
+DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 CREATE POLICY "profiles_update_own" ON public.profiles
   FOR UPDATE USING (auth.uid() = id)
   WITH CHECK (auth.uid() = id AND role = (SELECT role FROM public.profiles WHERE id = auth.uid()));
 
+DROP POLICY IF EXISTS "profiles_admin_all" ON public.profiles;
 CREATE POLICY "profiles_admin_all" ON public.profiles
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- Categories & Programs (public read, admin/editor manage)
+DROP POLICY IF EXISTS "categories_public_read" ON public.categories;
 CREATE POLICY "categories_public_read" ON public.categories FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "categories_staff_write" ON public.categories;
 CREATE POLICY "categories_staff_write" ON public.categories
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
+DROP POLICY IF EXISTS "programs_public_read" ON public.programs;
 CREATE POLICY "programs_public_read" ON public.programs FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "programs_staff_write" ON public.programs;
 CREATE POLICY "programs_staff_write" ON public.programs
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
 -- Resources
+DROP POLICY IF EXISTS "resources_public_read_published" ON public.resources;
 CREATE POLICY "resources_public_read_published" ON public.resources
   FOR SELECT USING (status = 'published' OR public.is_admin_or_editor());
+DROP POLICY IF EXISTS "resources_staff_write" ON public.resources;
 CREATE POLICY "resources_staff_write" ON public.resources
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
 -- Quizzes
+DROP POLICY IF EXISTS "quizzes_public_read_published" ON public.quizzes;
 CREATE POLICY "quizzes_public_read_published" ON public.quizzes
   FOR SELECT USING (status = 'published' OR public.is_admin_or_editor());
+DROP POLICY IF EXISTS "quizzes_staff_write" ON public.quizzes;
 CREATE POLICY "quizzes_staff_write" ON public.quizzes
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
 -- Questions (strictly staff-only via RLS; server uses service role to serve sanitized options & grade)
+DROP POLICY IF EXISTS "questions_staff_only" ON public.questions;
 CREATE POLICY "questions_staff_only" ON public.questions
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
 -- Attempts (users read/insert own; staff read all)
+DROP POLICY IF EXISTS "attempts_select_own_or_staff" ON public.attempts;
 CREATE POLICY "attempts_select_own_or_staff" ON public.attempts
   FOR SELECT USING (auth.uid() = user_id OR public.is_admin_or_editor());
+DROP POLICY IF EXISTS "attempts_insert_own" ON public.attempts;
 CREATE POLICY "attempts_insert_own" ON public.attempts
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "attempts_staff_manage" ON public.attempts;
 CREATE POLICY "attempts_staff_manage" ON public.attempts
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
 -- Posts & Pages
+DROP POLICY IF EXISTS "posts_public_read_published" ON public.posts;
 CREATE POLICY "posts_public_read_published" ON public.posts
   FOR SELECT USING (status = 'published' OR public.is_admin_or_editor());
+DROP POLICY IF EXISTS "posts_staff_write" ON public.posts;
 CREATE POLICY "posts_staff_write" ON public.posts
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
+DROP POLICY IF EXISTS "pages_public_read_published" ON public.pages;
 CREATE POLICY "pages_public_read_published" ON public.pages
   FOR SELECT USING (status = 'published' OR public.is_admin_or_editor());
+DROP POLICY IF EXISTS "pages_staff_write" ON public.pages;
 CREATE POLICY "pages_staff_write" ON public.pages
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
 -- Comments
+DROP POLICY IF EXISTS "comments_public_read_approved" ON public.comments;
 CREATE POLICY "comments_public_read_approved" ON public.comments
   FOR SELECT USING (status = 'approved' OR auth.uid() = user_id OR public.is_admin_or_editor());
+DROP POLICY IF EXISTS "comments_auth_insert" ON public.comments;
 CREATE POLICY "comments_auth_insert" ON public.comments
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+DROP POLICY IF EXISTS "comments_own_delete" ON public.comments;
 CREATE POLICY "comments_own_delete" ON public.comments
   FOR DELETE USING (auth.uid() = user_id OR public.is_admin_or_editor());
+DROP POLICY IF EXISTS "comments_staff_manage" ON public.comments;
 CREATE POLICY "comments_staff_manage" ON public.comments
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
 -- Contact Messages
+DROP POLICY IF EXISTS "contact_public_insert" ON public.contact_messages;
 CREATE POLICY "contact_public_insert" ON public.contact_messages
   FOR INSERT WITH CHECK (TRUE);
+DROP POLICY IF EXISTS "contact_staff_manage" ON public.contact_messages;
 CREATE POLICY "contact_staff_manage" ON public.contact_messages
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
 -- Menus & Menu Items
+DROP POLICY IF EXISTS "menus_public_read" ON public.menus;
 CREATE POLICY "menus_public_read" ON public.menus FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "menus_staff_write" ON public.menus;
 CREATE POLICY "menus_staff_write" ON public.menus
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
+DROP POLICY IF EXISTS "menu_items_public_read" ON public.menu_items;
 CREATE POLICY "menu_items_public_read" ON public.menu_items FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "menu_items_staff_write" ON public.menu_items;
 CREATE POLICY "menu_items_staff_write" ON public.menu_items
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
 -- Settings (public read for non-sensitive site settings, admin-only write)
+DROP POLICY IF EXISTS "settings_public_read" ON public.settings;
 CREATE POLICY "settings_public_read" ON public.settings FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "settings_admin_write" ON public.settings;
 CREATE POLICY "settings_admin_write" ON public.settings
   FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
 
 -- Media, Activity Log, Daily Metrics
+DROP POLICY IF EXISTS "media_public_read" ON public.media;
 CREATE POLICY "media_public_read" ON public.media FOR SELECT USING (TRUE);
+DROP POLICY IF EXISTS "media_staff_write" ON public.media;
 CREATE POLICY "media_staff_write" ON public.media
   FOR ALL USING (public.is_admin_or_editor()) WITH CHECK (public.is_admin_or_editor());
 
+DROP POLICY IF EXISTS "activity_log_staff_read" ON public.activity_log;
 CREATE POLICY "activity_log_staff_read" ON public.activity_log
   FOR SELECT USING (public.is_admin_or_editor());
+DROP POLICY IF EXISTS "activity_log_staff_insert" ON public.activity_log;
 CREATE POLICY "activity_log_staff_insert" ON public.activity_log
   FOR INSERT WITH CHECK (public.is_admin_or_editor());
 
+DROP POLICY IF EXISTS "daily_metrics_staff_read" ON public.daily_metrics;
 CREATE POLICY "daily_metrics_staff_read" ON public.daily_metrics
   FOR SELECT USING (public.is_admin_or_editor());
 
