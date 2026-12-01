@@ -1,0 +1,35 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Static Pages</h1>
+  <a href="/admin/pages/new" class="wp-btn wp-btn-primary">Add New Page</a>
+</div>
+
+<div class="wp-table-wrap">
+  <table class="wp-list-table">
+    <thead><tr><th>Title</th><th>Slug</th><th>Status</th><th>Updated</th></tr></thead>
+    <tbody>
+      <% if (pages.length === 0) { %>
+        <tr><td colspan="4">No custom pages yet.</td></tr>
+      <% } %>
+      <% pages.forEach(function(pg) { %>
+        <tr>
+          <td>
+            <strong><a href="/admin/pages/<%= pg.id %>/edit"><%= pg.title %></a></strong>
+            <div class="wp-row-actions">
+              <a href="/admin/pages/<%= pg.id %>/edit">Edit</a> |
+              <a href="<%= pg.slug === 'about' ? '/about' : '/page/' + pg.slug %>" target="_blank">View</a> |
+              <form action="/admin/pages/<%= pg.id %>/delete" method="POST" style="display:inline;">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="delete" data-confirm="Delete this page?">Delete</button>
+              </form>
+            </div>
+          </td>
+          <td><code>/<%= pg.slug %></code></td>
+          <td><%= pg.status %></td>
+          <td><%= formatDate(pg.updated_at) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/admin-footer') %>

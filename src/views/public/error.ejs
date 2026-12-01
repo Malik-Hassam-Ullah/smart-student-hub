@@ -1,0 +1,12 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container" style="max-width:620px;text-align:center;">
+    <div class="card" style="padding:36px 24px;">
+      <div style="font-size:2.5rem;font-weight:800;color:var(--danger);"><%= statusCode || 400 %></div>
+      <h1 style="margin:8px 0;"><%= title || 'Notice' %></h1>
+      <p style="color:var(--text-muted);margin:0 0 20px;"><%= message %></p>
+      <a href="/" class="btn btn-primary">Go Home</a>
+    </div>
+  </div>
+</section>
+<%- include('../partials/footer') %>

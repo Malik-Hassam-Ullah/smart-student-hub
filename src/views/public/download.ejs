@@ -1,0 +1,36 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container" style="max-width:660px;">
+    <div class="card" style="text-align:center;padding:34px 24px;">
+      <span class="badge" style="margin:0 auto 10px;"><%= resource.course_code || 'Download' %></span>
+      <h1 style="margin:0 0 8px;font-size:1.6rem;"><%= resource.title %></h1>
+      <p style="color:var(--text-muted);margin:0 0 20px;">Your download is being prepared securely.</p>
+
+      <div id="countdownBox" style="font-size:2rem;font-weight:800;color:var(--primary);margin-bottom:18px;">
+        Starting in <span id="secLeft">5</span>s...
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <a id="directDlBtn" href="/download/<%= resource.slug %>?go=1" class="btn btn-primary">⬇️ Download Now</a>
+        <a href="/resource/<%= resource.slug %>" class="btn btn-outline">← Back to Resource</a>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  (function () {
+    var sec = 5;
+    var el = document.getElementById('secLeft');
+    var timer = setInterval(function () {
+      sec -= 1;
+      if (el) el.textContent = String(Math.max(0, sec));
+      if (sec <= 0) {
+        clearInterval(timer);
+        var box = document.getElementById('countdownBox');
+        if (box) box.textContent = 'Ready! Redirecting to your file...';
+        window.location.href = '/download/<%= resource.slug %>?go=1';
+      }
+    }, 1000);
+  })();
+</script>
+<%- include('../partials/footer') %>

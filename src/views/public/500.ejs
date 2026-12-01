@@ -1,0 +1,12 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container" style="max-width:620px;text-align:center;">
+    <div class="card" style="padding:40px 24px;">
+      <div style="font-size:3rem;font-weight:800;color:var(--danger);"><%= typeof statusCode !== 'undefined' ? statusCode : 500 %></div>
+      <h1 style="margin:6px 0 10px;">Something Went Wrong</h1>
+      <p style="color:var(--text-muted);margin:0 0 20px;"><%= typeof message !== 'undefined' ? message : 'An unexpected server error occurred.' %></p>
+      <a href="/" class="btn btn-primary">Return Home</a>
+    </div>
+  </div>
+</section>
+<%- include('../partials/footer') %>

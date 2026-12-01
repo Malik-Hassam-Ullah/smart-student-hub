@@ -1,0 +1,59 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container">
+    <nav class="breadcrumb"><a href="/">Home</a> / <span>Blog</span></nav>
+
+    <div class="section-header">
+      <div>
+        <h1 class="section-title">Study Hub Blog & Guides</h1>
+        <p class="section-sub">Exam tips, workshop tutorials, assignment instructions, and latest academic announcements.</p>
+      </div>
+      <span class="badge"><%= listing.total %> posts</span>
+    </div>
+
+    <form class="filter-bar" method="GET" action="/blog" style="grid-template-columns:2fr 1fr auto;">
+      <div>
+        <label for="b_q">Search Articles</label>
+        <input id="b_q" type="text" name="q" value="<%= filters.q %>" placeholder="Search blog posts..." />
+      </div>
+      <div>
+        <label for="b_cat">Category</label>
+        <select id="b_cat" name="category">
+          <option value="">All Categories</option>
+          <% blogCategories.forEach(function(c) { %>
+            <option value="<%= c.id %>" <%= filters.category_id === c.id ? 'selected' : '' %>><%= c.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a href="/blog" class="btn btn-outline">Reset</a>
+      </div>
+    </form>
+
+    <% if (listing.items.length === 0) { %>
+      <div class="empty-state"><%= t('noResults') %></div>
+    <% } else { %>
+      <div class="grid grid-3">
+        <% listing.items.forEach(function(post) { %>
+          <article class="card">
+            <% if (post.cover_url) { %>
+              <img src="<%= post.cover_url %>" alt="<%= post.title %>" loading="lazy" style="border-radius:8px;height:170px;object-fit:cover;" />
+            <% } %>
+            <div class="card-meta">
+              <span><%= formatDate(post.published_at || post.created_at) %></span>
+              <% if (post.category?.name) { %><span class="badge"><%= post.category.name %></span><% } %>
+            </div>
+            <h2 class="card-title <%= hasUrduScript(post.title) ? 'urdu-text' : '' %>">
+              <a href="/blog/<%= post.slug %>"><%= post.title %></a>
+            </h2>
+            <p style="margin:0;color:var(--text-muted);font-size:0.9rem;"><%= post.excerpt || '' %></p>
+            <a href="/blog/<%= post.slug %>" class="btn btn-sm btn-outline" style="margin-top:auto;"><%= t('readMore') %></a>
+          </article>
+        <% }) %>
+      </div>
+      <%- include('../partials/pagination', { page: listing.page, totalPages: listing.totalPages }) %>
+    <% } %>
+  </div>
+</section>
+<%- include('../partials/footer') %>

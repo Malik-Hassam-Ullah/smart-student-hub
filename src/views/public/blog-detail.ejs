@@ -1,0 +1,63 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container">
+    <nav class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog">Blog</a> / <span><%= post.title %></span>
+    </nav>
+
+    <div class="detail-layout">
+      <div>
+        <article class="card">
+          <div class="card-meta">
+            <% if (post.category?.name) { %><span class="badge"><%= post.category.name %></span><% } %>
+            <span>📅 <%= formatDate(post.published_at || post.created_at) %></span>
+            <% if (post.author?.full_name) { %><span>✍️ <%= post.author.full_name %></span><% } %>
+          </div>
+
+          <h1 class="<%= hasUrduScript(post.title) ? 'urdu-text' : '' %>" style="margin:6px 0 12px;font-size:1.85rem;line-height:1.3;"><%= post.title %></h1>
+
+          <% if (post.cover_url) { %>
+            <img src="<%= post.cover_url %>" alt="<%= post.title %>" loading="lazy" style="border-radius:10px;max-height:380px;object-fit:cover;margin-bottom:14px;" />
+          <% } %>
+
+          <div class="rich-content <%= isUrdu ? 'urdu-text' : '' %>">
+            <%- post.content %>
+          </div>
+
+          <% if (Array.isArray(post.tags) && post.tags.length > 0) { %>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+              <% post.tags.forEach(function(tag) { %>
+                <a href="/blog?tag=<%= encodeURIComponent(tag) %>" class="badge">#<%= tag %></a>
+              <% }) %>
+            </div>
+          <% } %>
+
+          <div style="margin-top:14px;">
+            <button type="button" class="btn btn-sm btn-outline" data-share-url="<%= canonicalUrl %>" data-share-title="<%= post.title %>">🔗 Share Article</button>
+          </div>
+        </article>
+
+        <%- include('../partials/comments-section', { parentType: 'post', parentId: post.id, comments }) %>
+      </div>
+
+      <aside style="display:grid;gap:18px;">
+        <div class="card">
+          <h3 style="margin:0 0 10px;">Related Posts</h3>
+          <% if (related.length === 0) { %>
+            <p style="color:var(--text-muted);margin:0;">Explore more guides on our <a href="/blog">blog</a>.</p>
+          <% } else { %>
+            <div style="display:grid;gap:10px;">
+              <% related.forEach(function(rel) { %>
+                <a href="/blog/<%= rel.slug %>" style="padding:10px;border:1px solid var(--border);border-radius:8px;display:block;color:var(--text);">
+                  <strong style="display:block;font-size:0.95rem;"><%= rel.title %></strong>
+                  <span style="font-size:0.8rem;color:var(--text-muted);"><%= formatDate(rel.published_at || rel.created_at) %></span>
+                </a>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+<%- include('../partials/footer') %>

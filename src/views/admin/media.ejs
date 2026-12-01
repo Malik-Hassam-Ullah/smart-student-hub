@@ -1,0 +1,94 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Media Library</h1>
+</div>
+
+<div id="mediaDropzone" class="dropzone">
+  <p style="margin:0 0 8px;font-weight:600;">Drag & Drop files here or click to upload to Supabase Storage (up to 50 MB)</p>
+  <input type="file" id="mediaFileInput" multiple style="display:none;" />
+  <button type="button" id="selectMediaBtn" class="wp-btn wp-btn-primary">Select Files</button>
+  <div id="uploadProgress" style="margin-top:8px;color:#2271b1;font-weight:600;"></div>
+</div>
+
+<div class="wp-tablenav">
+  <form method="GET" action="/admin/media" class="wp-tablenav-group">
+    <select name="type" class="wp-select" style="width:auto;">
+      <option value="all" <%= filters.type === 'all' ? 'selected' : '' %>>All Media</option>
+      <option value="image" <%= filters.type === 'image' ? 'selected' : '' %>>Images</option>
+      <option value="document" <%= filters.type === 'document' ? 'selected' : '' %>>Documents (PDF/DOC/ZIP)</option>
+    </select>
+    <input type="text" name="q" value="<%= filters.q %>" class="wp-input" style="width:220px;" placeholder="Search filenames..." />
+    <button type="submit" class="wp-btn">Filter</button>
+  </form>
+  <span><%= listing.total %> file(s)</span>
+</div>
+
+<div class="media-grid">
+  <% if (listing.items.length === 0) { %>
+    <p>No uploaded files found.</p>
+  <% } %>
+  <% listing.items.forEach(function(m) { %>
+    <div class="media-card">
+      <div class="media-thumb">
+        <% if (m.mime && m.mime.startsWith('image/')) { %>
+          <img src="<%= m.url %>" alt="<%= m.file_name %>" loading="lazy" />
+        <% } else { %>
+          <span style="font-size:2rem;">📄</span>
+        <% } %>
+      </div>
+      <div style="font-weight:600;word-break:break-all;font-size:12px;"><%= m.file_name %></div>
+      <div style="font-size:11px;color:#50575e;"><%= Math.round((m.size || 0) / 1024) %> KB • <%= m.mime %></div>
+      <div style="display:flex;gap:6px;margin-top:auto;">
+        <button type="button" class="wp-btn js-copy-url" data-url="<%= m.url %>" style="flex:1;">Copy URL</button>
+        <form action="/admin/media/<%= m.id %>/delete" method="POST" style="margin:0;">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="wp-btn wp-btn-danger" data-confirm="Delete this file permanently?">Delete</button>
+        </form>
+      </div>
+    </div>
+  <% }) %>
+</div>
+
+<%- include('../partials/pagination', { page: listing.page, totalPages: listing.totalPages }) %>
+
+<script>
+  (function () {
+    const dz = document.getElementById('mediaDropzone');
+    const input = document.getElementById('mediaFileInput');
+    const btn = document.getElementById('selectMediaBtn');
+    const status = document.getElementById('uploadProgress');
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    btn.addEventListener('click', () => input.click());
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      if (e.dataTransfer?.files?.length) uploadFiles(e.dataTransfer.files);
+    });
+    input.addEventListener('change', () => {
+      if (input.files?.length) uploadFiles(input.files);
+    });
+
+    async function uploadFiles(files) {
+      status.textContent = `Uploading ${files.length} file(s)...`;
+      for (const file of files) {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('folder', file.type.startsWith('image/') ? 'images' : 'files');
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'X-CSRF-Token': csrf },
+          body: fd,
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          alert(`Upload failed for ${file.name}: ${json.error || 'Error'}`);
+        }
+      }
+      window.location.reload();
+    }
+  })();
+</script>
+<%- include('./partials/admin-footer') %>

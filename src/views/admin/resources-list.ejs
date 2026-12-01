@@ -1,0 +1,121 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Resources</h1>
+  <a href="/admin/resources/new<%= filters.category ? '?category=' + filters.category : '' %>" class="wp-btn wp-btn-primary">Add New</a>
+  <a href="/admin/resources/import" class="wp-btn">Bulk Import CSV</a>
+</div>
+
+<ul class="wp-subsubsub">
+  <% const counts = listing.statusCounts || { all: 0, published: 0, draft: 0, trash: 0 }; %>
+  <li><a href="/admin/resources?status=all&category=<%= filters.category %>" class="<%= filters.status === 'all' ? 'current' : '' %>">All (<%= counts.all %>)</a> |</li>
+  <li><a href="/admin/resources?status=published&category=<%= filters.category %>" class="<%= filters.status === 'published' ? 'current' : '' %>">Published (<%= counts.published %>)</a> |</li>
+  <li><a href="/admin/resources?status=draft&category=<%= filters.category %>" class="<%= filters.status === 'draft' ? 'current' : '' %>">Draft (<%= counts.draft %>)</a> |</li>
+  <li><a href="/admin/resources?status=trash&category=<%= filters.category %>" class="<%= filters.status === 'trash' ? 'current' : '' %>">Trash (<%= counts.trash %>)</a></li>
+</ul>
+
+<div class="wp-tablenav">
+  <form method="GET" action="/admin/resources" class="wp-tablenav-group">
+    <input type="hidden" name="status" value="<%= filters.status %>" />
+    <select name="category" class="wp-select" style="width:auto;">
+      <option value="">All Categories</option>
+      <% resourceCategories.forEach(function(c) { %>
+        <option value="<%= c.slug %>" <%= filters.category === c.slug ? 'selected' : '' %>><%= c.name %></option>
+      <% }) %>
+    </select>
+    <select name="program" class="wp-select" style="width:auto;">
+      <option value="">All Programs</option>
+      <% programs.forEach(function(p) { %>
+        <option value="<%= p.id %>" <%= filters.program_id === p.id ? 'selected' : '' %>><%= p.name %></option>
+      <% }) %>
+    </select>
+    <select name="sort" class="wp-select" style="width:auto;">
+      <option value="newest" <%= filters.sort === 'newest' ? 'selected' : '' %>>Newest</option>
+      <option value="downloads" <%= filters.sort === 'downloads' ? 'selected' : '' %>>Downloads</option>
+      <option value="views" <%= filters.sort === 'views' ? 'selected' : '' %>>Views</option>
+      <option value="title" <%= filters.sort === 'title' ? 'selected' : '' %>>Title A-Z</option>
+    </select>
+    <input type="text" name="q" value="<%= filters.q %>" class="wp-input" style="width:200px;" placeholder="Search title or code..." />
+    <button type="submit" class="wp-btn">Filter</button>
+  </form>
+</div>
+
+<form method="POST" action="/admin/resources/bulk">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <div class="wp-tablenav">
+    <div class="wp-tablenav-group">
+      <select name="bulk_action" class="wp-select" style="width:auto;">
+        <option value="">Bulk Actions</option>
+        <option value="published">Publish</option>
+        <option value="draft">Move to Draft</option>
+        <option value="trash">Move to Trash</option>
+        <option value="delete">Delete Permanently</option>
+        <option value="export_zip">Export Selected ZIP</option>
+      </select>
+      <button type="submit" class="wp-btn">Apply</button>
+    </div>
+    <span><%= listing.total %> items</span>
+  </div>
+
+  <div class="wp-table-wrap">
+    <table class="wp-list-table">
+      <thead>
+        <tr>
+          <th style="width:32px;"><input type="checkbox" class="wp-select-all" aria-label="Select all" /></th>
+          <th>Title</th>
+          <th>Category</th>
+          <th>Code</th>
+          <th>Program</th>
+          <th>Stats</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (listing.items.length === 0) { %>
+          <tr><td colspan="8">No resources found.</td></tr>
+        <% } %>
+        <% listing.items.forEach(function(r) { %>
+          <tr>
+            <td><input type="checkbox" name="ids" value="<%= r.id %>" class="wp-row-check" /></td>
+            <td>
+              <strong><a href="/admin/resources/<%= r.id %>/edit"><%= r.title %></a></strong>
+              <div class="wp-row-actions">
+                <a href="/admin/resources/<%= r.id %>/edit">Edit</a> |
+                <a href="#" class="js-quick-edit-open" data-id="<%= r.id %>">Quick Edit</a> |
+                <button type="submit" formaction="/admin/resources/<%= r.id %>/duplicate" class="delete" style="color:#2271b1;">Duplicate</button> |
+                <a href="/resource/<%= r.slug %>" target="_blank">View</a>
+              </div>
+            </td>
+            <td><%= r.category %></td>
+            <td><%= r.course_code || '—' %></td>
+            <td><%= r.program?.name || '—' %></td>
+            <td>⬇️ <%= r.downloads || 0 %> / 👁️ <%= r.views || 0 %></td>
+            <td><strong><%= r.status %></strong></td>
+            <td><%= formatDate(r.created_at) %></td>
+          </tr>
+          <tr id="quick-edit-<%= r.id %>" style="display:none;background:#f0f6fc;">
+            <td colspan="8">
+              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:6px;">
+                <div><label>Title</label><input type="text" name="qe_title" value="<%= r.title %>" class="wp-input" /></div>
+                <div><label>Code</label><input type="text" name="qe_course_code" value="<%= r.course_code || '' %>" class="wp-input" style="width:100px;" /></div>
+                <div><label>Semester</label><input type="text" name="qe_semester" value="<%= r.semester || '' %>" class="wp-input" style="width:130px;" /></div>
+                <div>
+                  <label>Status</label>
+                  <select name="qe_status" class="wp-select">
+                    <option value="published" <%= r.status === 'published' ? 'selected' : '' %>>Published</option>
+                    <option value="draft" <%= r.status === 'draft' ? 'selected' : '' %>>Draft</option>
+                    <option value="trash" <%= r.status === 'trash' ? 'selected' : '' %>>Trash</option>
+                  </select>
+                </div>
+                <button type="button" class="wp-btn wp-btn-primary js-quick-edit-save" data-id="<%= r.id %>">Save</button>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</form>
+
+<%- include('../partials/pagination', { page: listing.page, totalPages: listing.totalPages }) %>
+<%- include('./partials/admin-footer') %>

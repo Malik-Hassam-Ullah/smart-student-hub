@@ -1,0 +1,72 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Comments Moderation</h1>
+</div>
+
+<ul class="wp-subsubsub">
+  <% const counts = listing.statusCounts || { all: 0, pending: 0, approved: 0, spam: 0, trash: 0 }; %>
+  <li><a href="/admin/comments?status=all" class="<%= filters.status === 'all' ? 'current' : '' %>">All (<%= counts.all %>)</a> |</li>
+  <li><a href="/admin/comments?status=pending" class="<%= filters.status === 'pending' ? 'current' : '' %>">Pending (<%= counts.pending %>)</a> |</li>
+  <li><a href="/admin/comments?status=approved" class="<%= filters.status === 'approved' ? 'current' : '' %>">Approved (<%= counts.approved %>)</a> |</li>
+  <li><a href="/admin/comments?status=spam" class="<%= filters.status === 'spam' ? 'current' : '' %>">Spam (<%= counts.spam %>)</a> |</li>
+  <li><a href="/admin/comments?status=trash" class="<%= filters.status === 'trash' ? 'current' : '' %>">Trash (<%= counts.trash %>)</a></li>
+</ul>
+
+<form method="POST" action="/admin/comments/bulk">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <div class="wp-tablenav">
+    <div class="wp-tablenav-group">
+      <select name="bulk_action" class="wp-select" style="width:auto;">
+        <option value="">Bulk Actions</option>
+        <option value="approved">Approve</option>
+        <option value="pending">Unapprove</option>
+        <option value="spam">Mark as Spam</option>
+        <option value="trash">Move to Trash</option>
+        <option value="delete">Delete Permanently</option>
+      </select>
+      <button type="submit" class="wp-btn">Apply</button>
+    </div>
+    <span><%= listing.total %> comment(s)</span>
+  </div>
+
+  <div class="wp-table-wrap">
+    <table class="wp-list-table">
+      <thead><tr><th style="width:32px;"><input type="checkbox" class="wp-select-all" /></th><th>Author</th><th>Comment</th><th>Context</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>
+        <% if (listing.items.length === 0) { %>
+          <tr><td colspan="6">No comments found.</td></tr>
+        <% } %>
+        <% listing.items.forEach(function(c) { %>
+          <tr>
+            <td><input type="checkbox" name="ids" value="<%= c.id %>" class="wp-row-check" /></td>
+            <td><strong><%= c.name %></strong><br/><span style="font-size:11px;color:#50575e;"><%= c.author?.email || '' %></span></td>
+            <td>
+              <div><%= c.body %></div>
+              <% if (c.reply_body) { %>
+                <div style="margin-top:4px;padding:4px 8px;background:#f0f6fc;border-left:3px solid #2271b1;font-size:12px;">
+                  <strong>Reply:</strong> <%= c.reply_body %>
+                </div>
+              <% } %>
+              <div class="wp-row-actions">
+                <button type="submit" formaction="/admin/comments/<%= c.id %>/action" name="action" value="approved" class="delete" style="color:#00a32a;">Approve</button> |
+                <button type="submit" formaction="/admin/comments/<%= c.id %>/action" name="action" value="spam" class="delete">Spam</button> |
+                <button type="submit" formaction="/admin/comments/<%= c.id %>/action" name="action" value="trash" class="delete">Trash</button> |
+                <button type="submit" formaction="/admin/comments/<%= c.id %>/action" name="action" value="delete" class="delete" data-confirm="Delete permanently?">Delete</button>
+              </div>
+              <div style="margin-top:6px;display:flex;gap:6px;">
+                <input type="text" name="reply_body" placeholder="Write admin reply..." class="wp-input" style="max-width:260px;padding:4px 8px;" />
+                <button type="submit" formaction="/admin/comments/<%= c.id %>/action" name="action" value="reply" class="wp-btn">Reply</button>
+              </div>
+            </td>
+            <td><%= c.parent_type %></td>
+            <td><strong><%= c.status %></strong></td>
+            <td><%= formatDate(c.created_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</form>
+
+<%- include('../partials/pagination', { page: listing.page, totalPages: listing.totalPages }) %>
+<%- include('./partials/admin-footer') %>

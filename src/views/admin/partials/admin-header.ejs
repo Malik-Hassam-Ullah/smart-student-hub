@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof title !== 'undefined' ? title : 'Admin Dashboard' %></title>
+  <meta name="csrf-token" content="<%= csrfToken %>" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet" />
+</head>
+<body class="wp-admin-body">
+
+<header class="wp-adminbar">
+  <div class="wp-adminbar-left">
+    <button type="button" id="wpSidebarToggle" class="bar-btn wp-mobile-toggle" aria-label="Toggle Admin Menu">☰ Menu</button>
+    <a href="/" target="_blank" title="Visit Public Site">🏠 <%= siteSettings?.general?.site_name || 'Study Hub' %></a>
+    <div class="wp-dropdown">
+      <button type="button" class="bar-btn">+ New ▾</button>
+      <div class="wp-dropdown-menu">
+        <a href="/admin/resources/new">Resource</a>
+        <a href="/admin/quizzes/new">Quiz</a>
+        <a href="/admin/posts/new">Blog Post</a>
+        <a href="/admin/pages/new">Static Page</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="wp-adminbar-right">
+    <span style="color:#c3c4c7;">Howdy, <strong><%= currentUser?.full_name || 'Admin' %></strong> (<%= currentUser?.role %>)</span>
+    <a href="/profile">Profile</a>
+    <form action="/logout" method="POST" style="margin:0;">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <button type="submit" class="bar-btn">Logout</button>
+    </form>
+  </div>
+</header>
+
+<aside id="wpSidebar" class="wp-sidebar" aria-label="Admin navigation">
+  <a href="/admin" class="wp-menu-link <%= activeNav === 'dashboard' ? 'active' : '' %>">
+    <span>📊 Dashboard</span>
+  </a>
+
+  <div class="wp-sep"></div>
+
+  <div class="wp-menu-group <%= String(activeNav).startsWith('res') ? 'open active' : '' %>">
+    <a href="/admin/resources" class="wp-menu-link wp-menu-toggle <%= activeNav === 'resources' ? 'active' : '' %>">
+      <span>📚 Resources</span><span>▾</span>
+    </a>
+    <div class="wp-submenu">
+      <a href="/admin/resources" class="<%= activeNav === 'resources' ? 'active' : '' %>">All Resources</a>
+      <a href="/admin/resources/new" class="<%= activeNav === 'resources-new' ? 'active' : '' %>">Add New</a>
+      <a href="/admin/resources/import" class="<%= activeNav === 'resources-import' ? 'active' : '' %>">Bulk Import</a>
+      <% (resourceCategories || []).forEach(function(cat) { %>
+        <a href="/admin/resources?category=<%= cat.slug %>" class="<%= activeNav === 'res-' + cat.slug ? 'active' : '' %>"><%= cat.name %></a>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="wp-menu-group <%= String(activeNav).startsWith('quiz') ? 'open active' : '' %>">
+    <a href="/admin/quizzes" class="wp-menu-link wp-menu-toggle <%= activeNav === 'quizzes' ? 'active' : '' %>">
+      <span>📝 Quizzes</span><span>▾</span>
+    </a>
+    <div class="wp-submenu">
+      <a href="/admin/quizzes" class="<%= activeNav === 'quizzes' ? 'active' : '' %>">All Quizzes</a>
+      <a href="/admin/quizzes/new" class="<%= activeNav === 'quizzes-new' ? 'active' : '' %>">Add New Quiz</a>
+    </div>
+  </div>
+
+  <div class="wp-menu-group <%= String(activeNav).startsWith('post') ? 'open active' : '' %>">
+    <a href="/admin/posts" class="wp-menu-link wp-menu-toggle <%= activeNav === 'posts' ? 'active' : '' %>">
+      <span>✍️ Posts</span><span>▾</span>
+    </a>
+    <div class="wp-submenu">
+      <a href="/admin/posts" class="<%= activeNav === 'posts' ? 'active' : '' %>">All Posts</a>
+      <a href="/admin/posts/new" class="<%= activeNav === 'posts-new' ? 'active' : '' %>">Add New Post</a>
+    </div>
+  </div>
+
+  <div class="wp-menu-group <%= String(activeNav).startsWith('page') ? 'open active' : '' %>">
+    <a href="/admin/pages" class="wp-menu-link wp-menu-toggle <%= activeNav === 'pages' ? 'active' : '' %>">
+      <span>📄 Pages</span><span>▾</span>
+    </a>
+    <div class="wp-submenu">
+      <a href="/admin/pages" class="<%= activeNav === 'pages' ? 'active' : '' %>">All Pages</a>
+      <a href="/admin/pages/new" class="<%= activeNav === 'pages-new' ? 'active' : '' %>">Add New Page</a>
+    </div>
+  </div>
+
+  <a href="/admin/media" class="wp-menu-link <%= activeNav === 'media' ? 'active' : '' %>">
+    <span>🖼️ Media Library</span>
+  </a>
+
+  <a href="/admin/comments" class="wp-menu-link <%= activeNav === 'comments' ? 'active' : '' %>">
+    <span>💬 Comments</span>
+    <% if (adminBadges?.pendingComments > 0) { %><span class="wp-badge"><%= adminBadges.pendingComments %></span><% } %>
+  </a>
+
+  <a href="/admin/messages" class="wp-menu-link <%= activeNav === 'messages' ? 'active' : '' %>">
+    <span>✉️ Messages</span>
+    <% if (adminBadges?.unreadMessages > 0) { %><span class="wp-badge"><%= adminBadges.unreadMessages %></span><% } %>
+  </a>
+
+  <div class="wp-sep"></div>
+
+  <a href="/admin/appearance" class="wp-menu-link <%= activeNav === 'appearance' ? 'active' : '' %>">
+    <span>🎨 Appearance</span>
+  </a>
+
+  <% if (currentUser?.role === 'admin') { %>
+    <a href="/admin/users" class="wp-menu-link <%= activeNav === 'users' ? 'active' : '' %>">
+      <span>👥 Users</span>
+    </a>
+    <a href="/admin/settings" class="wp-menu-link <%= activeNav === 'settings' ? 'active' : '' %>">
+      <span>⚙️ Settings</span>
+    </a>
+  <% } %>
+
+  <a href="/admin/tools" class="wp-menu-link <%= activeNav === 'tools' ? 'active' : '' %>">
+    <span>🛠️ Tools & Logs</span>
+  </a>
+</aside>
+
+<main class="wp-main">
+  <% if (adminNotice) { %>
+    <div class="wp-notice"><%= adminNotice %></div>
+  <% } %>
+  <% if (adminError) { %>
+    <div class="wp-notice wp-notice-error"><%= adminError %></div>
+  <% } %>

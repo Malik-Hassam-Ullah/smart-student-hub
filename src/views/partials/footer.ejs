@@ -1,0 +1,56 @@
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h3 style="margin-top:0;color:#fff;"><%= siteSettings?.general?.site_name || 'Study Hub' %></h3>
+        <p style="max-width:420px;color:#94a3b8;"><%= siteSettings?.general?.footer_text || '' %></p>
+        <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
+          <% if (siteSettings?.general?.social_facebook) { %><a href="<%= siteSettings.general.social_facebook %>" target="_blank" rel="noopener">Facebook</a><% } %>
+          <% if (siteSettings?.general?.social_youtube) { %><a href="<%= siteSettings.general.social_youtube %>" target="_blank" rel="noopener">YouTube</a><% } %>
+          <% if (siteSettings?.general?.social_whatsapp) { %><a href="<%= siteSettings.general.social_whatsapp %>" target="_blank" rel="noopener">WhatsApp Channel</a><% } %>
+        </div>
+      </div>
+
+      <div>
+        <h4 style="margin-top:0;color:#fff;">Quick Links</h4>
+        <ul style="list-style:none;padding:0;margin:0;display:grid;gap:8px;">
+          <% (siteMenus?.footer || []).forEach(function(item) { %>
+            <li><a href="<%= item.url %>" target="<%= item.target || '_self' %>"><%= item.label %></a></li>
+          <% }) %>
+        </ul>
+      </div>
+
+      <div>
+        <h4 style="margin-top:0;color:#fff;">Contact</h4>
+        <p style="margin:0 0 6px;">📧 <%= siteSettings?.general?.email || 'support@studyhub.pk' %></p>
+        <p style="margin:0 0 6px;">📞 <%= siteSettings?.general?.phone || '' %></p>
+        <p style="margin:0;">📍 <%= siteSettings?.general?.address || 'Pakistan' %></p>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; <%= new Date().getFullYear() %> <%= siteSettings?.general?.site_name || 'Study Hub' %>. All rights reserved.</span>
+      <span>Built for Pakistani Students</span>
+    </div>
+  </div>
+</footer>
+
+<% if (siteSettings?.general?.whatsapp) { %>
+  <a
+    class="whatsapp-fab"
+    href="https://wa.me/<%= siteSettings.general.whatsapp %>"
+    target="_blank"
+    rel="noopener noreferrer"
+    title="Chat on WhatsApp"
+    aria-label="Chat on WhatsApp"
+  >💬</a>
+<% } %>
+
+<div id="toastContainer" class="toast-container" aria-live="polite"></div>
+<script src="/js/main.js" defer></script>
+<% if (siteSettings?.scripts?.footer_scripts) { %>
+  <%- siteSettings.scripts.footer_scripts %>
+<% } %>
+</body>
+</html>

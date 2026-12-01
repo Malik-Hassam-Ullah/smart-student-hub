@@ -1,0 +1,236 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container">
+    <nav class="breadcrumb"><a href="/">Home</a> / <a href="/quizzes">Quizzes</a> / <span><%= quiz.title %></span></nav>
+
+    <div class="detail-layout">
+      <div>
+        <div class="card" style="margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div class="card-meta" style="margin-bottom:6px;">
+                <% if (quiz.course_code) { %><span class="badge"><%= quiz.course_code %></span><% } %>
+                <% if (quiz.program?.name) { %><span class="badge badge-accent"><%= quiz.program.name %></span><% } %>
+                <span><%= questions.length %> Questions</span>
+                <span>Pass: <%= quiz.pass_percent || 50 %>%</span>
+              </div>
+              <h1 style="margin:0;font-size:1.6rem;"><%= quiz.title %></h1>
+            </div>
+            <% if (quiz.time_limit_min > 0) { %>
+              <div class="quiz-timer" id="quizTimer" data-minutes="<%= quiz.time_limit_min %>">
+                ⏱️ <span id="timerDisplay"><%= String(quiz.time_limit_min).padStart(2, '0') %>:00</span>
+              </div>
+            <% } %>
+          </div>
+          <% if (quiz.description) { %>
+            <div class="rich-content" style="color:var(--text-muted);margin-top:8px;"><%- quiz.description %></div>
+          <% } %>
+          <% if (!currentUser) { %>
+            <div class="alert alert-info" style="margin-top:10px;margin-bottom:0;">
+              Playing as <strong>Guest</strong>: you can attempt and review answers, or <a href="/login?next=<%= encodeURIComponent(currentUrl) %>">log in</a> to save your score on the leaderboard.
+            </div>
+          <% } %>
+        </div>
+
+        <% if (questions.length === 0) { %>
+          <div class="empty-state">This quiz does not have any questions yet.</div>
+        <% } else { %>
+          <form id="quizForm" action="/quiz/<%= quiz.slug %>/submit" method="POST" data-quiz-id="<%= quiz.id %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <input type="hidden" name="time_taken_sec" id="timeTakenInput" value="0" />
+
+            <div style="display:grid;gap:16px;">
+              <% questions.forEach(function(q, idx) { %>
+                <div class="card question-card" id="question-<%= idx + 1 %>" data-qid="<%= q.id %>">
+                  <div style="display:flex;justify-content:space-between;gap:8px;">
+                    <strong style="color:var(--primary);">Question <%= idx + 1 %> of <%= questions.length %></strong>
+                  </div>
+                  <p class="<%= hasUrduScript(q.question) ? 'urdu-text' : '' %>" style="font-weight:700;font-size:1.05rem;margin:4px 0 8px;"><%= q.question %></p>
+                  <div>
+                    <% ['a', 'b', 'c', 'd'].forEach(function(optKey) {
+                      const optText = q['option_' + optKey];
+                      if (!optText) return;
+                    %>
+                      <label class="option-label">
+                        <input type="radio" name="q_<%= q.id %>" value="<%= optKey %>" data-qindex="<%= idx + 1 %>" />
+                        <span class="<%= hasUrduScript(optText) ? 'urdu-text' : '' %>"><strong><%= optKey.toUpperCase() %>.</strong> <%= optText %></span>
+                      </label>
+                    <% }) %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+
+            <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+              <button type="submit" id="submitQuizBtn" class="btn btn-primary" style="min-width:200px;">Submit Quiz & Grade</button>
+            </div>
+          </form>
+
+          <!-- Result container populated after server-side grading -->
+          <div id="quizResultBox" style="display:none;margin-top:24px;"></div>
+        <% } %>
+      </div>
+
+      <aside style="display:grid;gap:18px;position:sticky;top:84px;">
+        <% if (questions.length > 0) { %>
+          <div class="card">
+            <h3 style="margin:0 0 10px;">Question Navigator</h3>
+            <div class="quiz-nav-grid" id="quizNavGrid">
+              <% questions.forEach(function(q, idx) { %>
+                <button type="button" class="q-nav-btn" data-jump="question-<%= idx + 1 %>"><%= idx + 1 %></button>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+
+        <div class="card">
+          <h3 style="margin:0 0 10px;">🏆 Top 10 Leaderboard</h3>
+          <% if (leaderboard.length === 0) { %>
+            <p style="color:var(--text-muted);margin:0;">No saved attempts yet. Be the first on the leaderboard!</p>
+          <% } else { %>
+            <table class="data-table">
+              <thead><tr><th>#</th><th>Student</th><th>Score</th></tr></thead>
+              <tbody>
+                <% leaderboard.forEach(function(row, idx) { %>
+                  <tr>
+                    <td><strong><%= idx + 1 %></strong></td>
+                    <td><%= row.profile?.full_name || 'Student' %></td>
+                    <td><%= row.score %>/<%= row.total %> (<%= row.percentage %>%)</td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          <% } %>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const form = document.getElementById('quizForm');
+    if (!form) return;
+    const quizId = form.getAttribute('data-quiz-id');
+    const startedAt = Date.now();
+
+    // Navigator jump & answered highlight
+    document.querySelectorAll('.q-nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.getAttribute('data-jump'));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+
+    form.addEventListener('change', (e) => {
+      if (e.target && e.target.type === 'radio') {
+        const idx = e.target.getAttribute('data-qindex');
+        const navBtn = document.querySelector(`.q-nav-btn[data-jump="question-${idx}"]`);
+        if (navBtn) navBtn.classList.add('answered');
+      }
+    });
+
+    // Optional Timer
+    const timerEl = document.getElementById('quizTimer');
+    let timerHandle = null;
+    if (timerEl) {
+      let remaining = Number(timerEl.getAttribute('data-minutes') || 0) * 60;
+      const disp = document.getElementById('timerDisplay');
+      timerHandle = setInterval(() => {
+        remaining -= 1;
+        const m = Math.floor(Math.max(0, remaining) / 60);
+        const s = Math.max(0, remaining) % 60;
+        if (disp) disp.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        if (remaining <= 0) {
+          clearInterval(timerHandle);
+          form.dispatchEvent(new Event('submit', { cancelable: true }));
+        }
+      }, 1000);
+    }
+
+    function escapeText(str) {
+      const div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (timerHandle) clearInterval(timerHandle);
+      const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
+      document.getElementById('timeTakenInput').value = String(elapsedSec);
+
+      const answers = {};
+      form.querySelectorAll('.question-card').forEach((card) => {
+        const qid = card.getAttribute('data-qid');
+        const checked = card.querySelector('input[type="radio"]:checked');
+        answers[qid] = checked ? checked.value : '';
+      });
+
+      const submitBtn = document.getElementById('submitQuizBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Grading on server...';
+      }
+
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+      try {
+        const res = await fetch(`/api/quizzes/${quizId}/submit`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrf,
+          },
+          body: JSON.stringify({ answers, time_taken_sec: elapsedSec }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          window.showToast(json.error || 'Could not grade quiz.');
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Submit Quiz & Grade'; }
+          return;
+        }
+
+        const r = json.data;
+        form.style.display = 'none';
+        const box = document.getElementById('quizResultBox');
+        box.style.display = 'block';
+
+        const statusBadge = r.passed
+          ? '<span class="badge badge-success" style="font-size:1rem;padding:6px 14px;">PASSED</span>'
+          : '<span class="badge badge-danger" style="font-size:1rem;padding:6px 14px;">FAILED</span>';
+
+        let html = `
+          <div class="card" style="margin-bottom:18px;text-align:center;">
+            <div>${statusBadge}</div>
+            <h2 style="margin:10px 0 6px;font-size:2rem;">${r.score} / ${r.total} (${r.percentage}%)</h2>
+            <p style="color:var(--text-muted);margin:0;">${r.saved ? 'Attempt saved to your student profile.' : 'Guest attempt (not saved). Log in to save scores.'}</p>
+            <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;">
+              <a href="/quiz/${escapeText(r.quiz.slug)}" class="btn btn-primary">Retry Quiz</a>
+              <a href="/quizzes" class="btn btn-outline">Browse More Quizzes</a>
+            </div>
+          </div>
+          <h3 style="margin:0 0 12px;">Answer Review</h3>
+          <div style="display:grid;gap:12px;">
+        `;
+
+        r.review.forEach((item, i) => {
+          const border = item.is_correct ? '#16a34a' : '#dc2626';
+          html += `
+            <div class="card" style="border-left:4px solid ${border};">
+              <strong>Q${i + 1}: ${escapeText(item.question)}</strong>
+              <div>Your Answer: <strong>${item.selected ? item.selected.toUpperCase() : 'Not Answered'}</strong> | Correct Answer: <strong style="color:#16a34a;">${item.correct.toUpperCase()} — ${escapeText(item.options[item.correct] || '')}</strong></div>
+              ${item.explanation ? `<p style="margin:4px 0 0;color:var(--text-muted);font-size:0.9rem;">💡 ${escapeText(item.explanation)}</p>` : ''}
+            </div>
+          `;
+        });
+        html += '</div>';
+        box.innerHTML = html;
+        box.scrollIntoView({ behavior: 'smooth' });
+      } catch {
+        window.showToast('Network error submitting quiz.');
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Submit Quiz & Grade'; }
+      }
+    });
+  })();
+</script>
+<%- include('../partials/footer') %>

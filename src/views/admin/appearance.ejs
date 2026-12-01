@@ -1,0 +1,218 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Appearance, Branding & Menus</h1>
+</div>
+
+<div class="wp-grid-2">
+  <div class="wp-postbox">
+    <div class="wp-postbox-header"><span>Theme Colors, Logo, Favicon & Homepage Sections</span></div>
+    <div class="wp-postbox-body">
+      <form action="/admin/appearance/save" method="POST" enctype="multipart/form-data" id="appearanceForm">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input type="hidden" name="homepage_sections_json" id="homepageSectionsJson" value="[]" />
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="wp-form-field">
+            <label>Primary Color</label>
+            <input type="color" name="primary_color" value="<%= settings.appearance.primary_color || '#0f52ba' %>" style="height:40px;width:100%;" />
+          </div>
+          <div class="wp-form-field">
+            <label>Accent Color</label>
+            <input type="color" name="accent_color" value="<%= settings.appearance.accent_color || '#0d9488' %>" style="height:40px;width:100%;" />
+          </div>
+        </div>
+
+        <div class="wp-form-field">
+          <label>Logo Upload or URL</label>
+          <input type="file" name="logo_file" accept="image/*" class="wp-input" style="margin-bottom:6px;" />
+          <input type="url" name="logo_url" value="<%= settings.appearance.logo_url || '' %>" class="wp-input" placeholder="https://..." />
+        </div>
+
+        <div class="wp-form-field">
+          <label>Favicon Upload or URL</label>
+          <input type="file" name="favicon_file" accept="image/*" class="wp-input" style="margin-bottom:6px;" />
+          <input type="url" name="favicon_url" value="<%= settings.appearance.favicon_url || '' %>" class="wp-input" placeholder="https://..." />
+        </div>
+
+        <div class="wp-form-field">
+          <label>Homepage Sections (Toggle & Reorder)</label>
+          <div id="sectionsList" style="display:grid;gap:8px;"></div>
+        </div>
+
+        <button type="submit" class="wp-btn wp-btn-primary">Save Appearance</button>
+      </form>
+    </div>
+  </div>
+
+  <div>
+    <div class="wp-postbox">
+      <div class="wp-postbox-header"><span>Navigation Menu Editor (Drag & Drop or Move)</span></div>
+      <div class="wp-postbox-body">
+        <div class="wp-form-field">
+          <label>Select Menu Location</label>
+          <select id="menuLocationSelect" class="wp-select">
+            <option value="header">Header Navigation</option>
+            <option value="footer">Footer Quick Links</option>
+          </select>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:12px;">
+          <input type="text" id="newMenuLabel" placeholder="Label (e.g. Past Papers)" class="wp-input" />
+          <input type="text" id="newMenuUrl" placeholder="URL (e.g. /resources/past-papers)" class="wp-input" />
+          <button type="button" id="addMenuItemBtn" class="wp-btn">+ Add</button>
+        </div>
+
+        <div style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;">
+          <span style="font-size:12px;color:#50575e;">Quick add:</span>
+          <% resourceCategories.slice(0, 4).forEach(function(c) { %>
+            <button type="button" class="wp-btn js-quick-menu" data-label="<%= c.name %>" data-url="/resources/<%= c.slug %>"><%= c.name %></button>
+          <% }) %>
+          <% pages.forEach(function(pg) { %>
+            <button type="button" class="wp-btn js-quick-menu" data-label="<%= pg.title %>" data-url="<%= pg.slug === 'about' ? '/about' : '/page/' + pg.slug %>"><%= pg.title %></button>
+          <% }) %>
+        </div>
+
+        <div id="menuItemsList" style="display:grid;gap:8px;margin-bottom:14px;"></div>
+
+        <form action="/admin/appearance/menus/save" method="POST" id="menuSaveForm">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="location" id="menuLocationInput" value="header" />
+          <input type="hidden" name="items_json" id="menuItemsJson" value="[]" />
+          <button type="submit" class="wp-btn wp-btn-primary">Save Menu</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // Homepage sections
+    let sections = <%- JSON.stringify(settings.appearance.homepage_sections || []) %>;
+    const secList = document.getElementById('sectionsList');
+    function renderSections() {
+      secList.innerHTML = sections.map((s, i) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid #c3c4c7;background:#f9f9f9;">
+          <label style="margin:0;display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" ${s.enabled ? 'checked' : ''} data-si="${i}" class="js-sec-toggle" />
+            <span>${s.label}</span>
+          </label>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="wp-btn js-sec-up" data-si="${i}">↑</button>
+            <button type="button" class="wp-btn js-sec-down" data-si="${i}">↓</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    secList.addEventListener('change', (e) => {
+      if (e.target.classList.contains('js-sec-toggle')) {
+        sections[Number(e.target.dataset.si)].enabled = e.target.checked;
+      }
+    });
+    secList.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const i = Number(btn.dataset.si);
+      if (btn.classList.contains('js-sec-up') && i > 0) {
+        [sections[i - 1], sections[i]] = [sections[i], sections[i - 1]];
+        renderSections();
+      } else if (btn.classList.contains('js-sec-down') && i < sections.length - 1) {
+        [sections[i + 1], sections[i]] = [sections[i], sections[i + 1]];
+        renderSections();
+      }
+    });
+    document.getElementById('appearanceForm').addEventListener('submit', () => {
+      document.getElementById('homepageSectionsJson').value = JSON.stringify(sections);
+    });
+    renderSections();
+
+    // Menu editor with drag & drop
+    const menusData = {
+      header: <%- JSON.stringify((menus.header || []).map((m) => ({ label: m.label, url: m.url, target: m.target || '_self' }))) %>,
+      footer: <%- JSON.stringify((menus.footer || []).map((m) => ({ label: m.label, url: m.url, target: m.target || '_self' }))) %>,
+    };
+    const locSelect = document.getElementById('menuLocationSelect');
+    const menuListEl = document.getElementById('menuItemsList');
+    let dragIdx = null;
+
+    function esc(v) { return String(v || '').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+
+    function renderMenu() {
+      const loc = locSelect.value;
+      const items = menusData[loc];
+      document.getElementById('menuLocationInput').value = loc;
+      menuListEl.innerHTML = items.map((item, i) => `
+        <div draggable="true" data-mi="${i}" style="display:grid;grid-template-columns:20px 1fr 1fr auto;gap:6px;align-items:center;padding:8px;border:1px solid #c3c4c7;background:#fff;cursor:grab;">
+          <span>☰</span>
+          <input type="text" class="wp-input js-m-label" data-mi="${i}" value="${esc(item.label)}" />
+          <input type="text" class="wp-input js-m-url" data-mi="${i}" value="${esc(item.url)}" />
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="wp-btn js-m-up" data-mi="${i}">↑</button>
+            <button type="button" class="wp-btn wp-btn-danger js-m-del" data-mi="${i}">×</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    menuListEl.addEventListener('dragstart', (e) => {
+      const row = e.target.closest('[data-mi]');
+      if (row) dragIdx = Number(row.dataset.mi);
+    });
+    menuListEl.addEventListener('dragover', (e) => e.preventDefault());
+    menuListEl.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const row = e.target.closest('[data-mi]');
+      if (!row || dragIdx === null) return;
+      const dropIdx = Number(row.dataset.mi);
+      const arr = menusData[locSelect.value];
+      const [moved] = arr.splice(dragIdx, 1);
+      arr.splice(dropIdx, 0, moved);
+      dragIdx = null;
+      renderMenu();
+    });
+
+    menuListEl.addEventListener('input', (e) => {
+      const loc = locSelect.value;
+      const i = Number(e.target.dataset.mi);
+      if (e.target.classList.contains('js-m-label')) menusData[loc][i].label = e.target.value;
+      if (e.target.classList.contains('js-m-url')) menusData[loc][i].url = e.target.value;
+    });
+    menuListEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const loc = locSelect.value;
+      const i = Number(btn.dataset.mi);
+      if (btn.classList.contains('js-m-del')) {
+        menusData[loc].splice(i, 1);
+        renderMenu();
+      } else if (btn.classList.contains('js-m-up') && i > 0) {
+        [menusData[loc][i - 1], menusData[loc][i]] = [menusData[loc][i], menusData[loc][i - 1]];
+        renderMenu();
+      }
+    });
+
+    document.getElementById('addMenuItemBtn').addEventListener('click', () => {
+      const label = document.getElementById('newMenuLabel').value.trim();
+      const url = document.getElementById('newMenuUrl').value.trim();
+      if (!label || !url) return;
+      menusData[locSelect.value].push({ label, url, target: '_self' });
+      document.getElementById('newMenuLabel').value = '';
+      document.getElementById('newMenuUrl').value = '';
+      renderMenu();
+    });
+
+    document.querySelectorAll('.js-quick-menu').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        menusData[locSelect.value].push({ label: btn.dataset.label, url: btn.dataset.url, target: '_self' });
+        renderMenu();
+      });
+    });
+
+    locSelect.addEventListener('change', renderMenu);
+    document.getElementById('menuSaveForm').addEventListener('submit', () => {
+      document.getElementById('menuItemsJson').value = JSON.stringify(menusData[locSelect.value]);
+    });
+    renderMenu();
+  })();
+</script>
+<%- include('./partials/admin-footer') %>

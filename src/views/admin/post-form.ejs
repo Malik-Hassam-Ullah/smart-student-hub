@@ -1,0 +1,116 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1><%= isEdit ? 'Edit Post' : 'Add New Post' %></h1>
+  <a href="/admin/posts" class="wp-btn">← All Posts</a>
+  <% if (isEdit && post.slug) { %><a href="/blog/<%= post.slug %>" target="_blank" class="wp-btn">View Post</a><% } %>
+</div>
+
+<form action="/admin/posts/save" method="POST" enctype="multipart/form-data" id="postForm">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <% if (isEdit) { %><input type="hidden" name="id" value="<%= post.id %>" /><% } %>
+
+  <div class="wp-editor-layout">
+    <div>
+      <div class="wp-postbox">
+        <div class="wp-postbox-body">
+          <div class="wp-form-field">
+            <label>Post Title *</label>
+            <input type="text" name="title" value="<%= post.title || '' %>" required class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label>Slug (optional)</label>
+            <input type="text" name="slug" value="<%= post.slug || '' %>" class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label>Content (Quill Rich Text Editor — supports RTL Urdu)</label>
+            <div id="quillPostEditor" style="height:320px;background:#fff;"><%- post.content || '' %></div>
+            <textarea name="content" id="hiddenPostContent" style="display:none;"><%- post.content || '' %></textarea>
+          </div>
+          <div class="wp-form-field">
+            <label>Excerpt</label>
+            <textarea name="excerpt" class="wp-textarea" rows="3"><%= post.excerpt || '' %></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="wp-postbox">
+        <div class="wp-postbox-header"><span>SEO Settings</span></div>
+        <div class="wp-postbox-body">
+          <div class="wp-form-field">
+            <label>Meta Title</label>
+            <input type="text" name="meta_title" value="<%= post.meta_title || '' %>" class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label>Meta Description</label>
+            <textarea name="meta_description" class="wp-textarea" rows="2"><%= post.meta_description || '' %></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="wp-postbox">
+        <div class="wp-postbox-header"><span>Publish</span></div>
+        <div class="wp-postbox-body">
+          <div class="wp-form-field">
+            <label>Status</label>
+            <select name="status" class="wp-select">
+              <option value="published" <%= post.status === 'published' ? 'selected' : '' %>>Published</option>
+              <option value="draft" <%= post.status === 'draft' ? 'selected' : '' %>>Draft</option>
+              <option value="trash" <%= post.status === 'trash' ? 'selected' : '' %>>Trash</option>
+            </select>
+          </div>
+          <div class="wp-form-field">
+            <label>Category</label>
+            <select name="category_id" class="wp-select">
+              <option value="">Uncategorized</option>
+              <% blogCategories.forEach(function(c) { %>
+                <option value="<%= c.id %>" <%= post.category_id === c.id ? 'selected' : '' %>><%= c.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="wp-form-field">
+            <label>Tags (comma separated)</label>
+            <input type="text" name="tags" value="<%= (post.tags || []).join(', ') %>" class="wp-input" placeholder="assignments, bed, exams" />
+          </div>
+          <button type="submit" class="wp-btn wp-btn-primary" style="width:100%;"><%= isEdit ? 'Update Post' : 'Publish Post' %></button>
+        </div>
+      </div>
+
+      <div class="wp-postbox">
+        <div class="wp-postbox-header"><span>Featured Image</span></div>
+        <div class="wp-postbox-body">
+          <% if (post.cover_url) { %><img src="<%= post.cover_url %>" alt="" style="max-height:150px;margin-bottom:10px;" /><% } %>
+          <div class="wp-form-field">
+            <label>Upload Cover Image</label>
+            <input type="file" name="cover_file" accept="image/*" class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label>Or Cover URL</label>
+            <input type="url" name="cover_url" value="<%= post.cover_url || '' %>" class="wp-input" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const hidden = document.getElementById('hiddenPostContent');
+    const editorEl = document.getElementById('quillPostEditor');
+    if (window.Quill && editorEl) {
+      const quill = new Quill('#quillPostEditor', {
+        theme: 'snow',
+        modules: { toolbar: [[{ header: [1, 2, 3, false] }], ['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], [{ direction: 'rtl' }], ['link', 'image', 'clean']] }
+      });
+      document.getElementById('postForm').addEventListener('submit', function () {
+        hidden.value = quill.root.innerHTML;
+      });
+    } else if (editorEl) {
+      hidden.style.display = 'block';
+      editorEl.style.display = 'none';
+    }
+  });
+</script>
+<%- include('./partials/admin-footer') %>

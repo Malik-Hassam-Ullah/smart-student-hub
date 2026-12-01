@@ -1,0 +1,68 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Site Settings</h1>
+</div>
+
+<form action="/admin/settings/save" method="POST">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+  <div class="wp-postbox">
+    <div class="wp-postbox-header"><span>General & Contact Settings</span></div>
+    <div class="wp-postbox-body">
+      <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));">
+        <div class="wp-form-field"><label>Site Name</label><input type="text" name="site_name" value="<%= settings.general.site_name %>" class="wp-input" required /></div>
+        <div class="wp-form-field"><label>Tagline</label><input type="text" name="tagline" value="<%= settings.general.tagline %>" class="wp-input" /></div>
+        <div class="wp-form-field"><label>Contact Email</label><input type="email" name="email" value="<%= settings.general.email %>" class="wp-input" /></div>
+        <div class="wp-form-field"><label>Phone</label><input type="text" name="phone" value="<%= settings.general.phone %>" class="wp-input" /></div>
+        <div class="wp-form-field"><label>WhatsApp Number (digits with country code, e.g. 923001234567)</label><input type="text" name="whatsapp" value="<%= settings.general.whatsapp %>" class="wp-input" /></div>
+        <div class="wp-form-field"><label>Address</label><input type="text" name="address" value="<%= settings.general.address %>" class="wp-input" /></div>
+        <div class="wp-form-field"><label>Facebook URL</label><input type="url" name="social_facebook" value="<%= settings.general.social_facebook %>" class="wp-input" /></div>
+        <div class="wp-form-field"><label>YouTube URL</label><input type="url" name="social_youtube" value="<%= settings.general.social_youtube %>" class="wp-input" /></div>
+        <div class="wp-form-field"><label>WhatsApp Channel URL</label><input type="url" name="social_whatsapp" value="<%= settings.general.social_whatsapp %>" class="wp-input" /></div>
+      </div>
+      <div class="wp-form-field"><label>Footer Description Text</label><textarea name="footer_text" class="wp-textarea" rows="2"><%= settings.general.footer_text %></textarea></div>
+    </div>
+  </div>
+
+  <div class="wp-grid-2">
+    <div class="wp-postbox">
+      <div class="wp-postbox-header"><span>Reading & Discussion</span></div>
+      <div class="wp-postbox-body">
+        <div class="wp-form-field"><label>Resources per page</label><input type="number" name="items_per_page" value="<%= settings.reading.items_per_page %>" min="4" max="48" class="wp-input" /></div>
+        <div class="wp-form-field"><label>Quizzes per page</label><input type="number" name="quiz_per_page" value="<%= settings.reading.quiz_per_page %>" min="4" max="48" class="wp-input" /></div>
+        <div class="wp-form-field"><label>Blog posts per page</label><input type="number" name="blog_per_page" value="<%= settings.reading.blog_per_page %>" min="3" max="36" class="wp-input" /></div>
+        <div class="wp-form-field">
+          <label><input type="checkbox" name="comment_moderation" <%= settings.discussion.comment_moderation ? 'checked' : '' %> /> Hold student comments for moderation before publishing</label>
+        </div>
+        <div class="wp-form-field">
+          <label><input type="checkbox" name="registration_enabled" <%= settings.discussion.registration_enabled ? 'checked' : '' %> /> Allow new student registrations</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="wp-postbox">
+      <div class="wp-postbox-header"><span>SEO Defaults & Maintenance</span></div>
+      <div class="wp-postbox-body">
+        <div class="wp-form-field"><label>Default SEO Title</label><input type="text" name="default_title" value="<%= settings.seo.default_title %>" class="wp-input" /></div>
+        <div class="wp-form-field"><label>Default Meta Description</label><textarea name="default_description" class="wp-textarea" rows="2"><%= settings.seo.default_description %></textarea></div>
+        <div class="wp-form-field"><label>Default OG Image URL</label><input type="url" name="og_image" value="<%= settings.seo.og_image || '' %>" class="wp-input" /></div>
+        <div class="wp-form-field">
+          <label><input type="checkbox" name="maintenance_mode" <%= settings.scripts.maintenance_mode ? 'checked' : '' %> /> Enable Maintenance Mode (admins can still sign in)</label>
+        </div>
+        <div class="wp-form-field"><label>Maintenance Message</label><input type="text" name="maintenance_message" value="<%= settings.scripts.maintenance_message %>" class="wp-input" /></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wp-postbox">
+    <div class="wp-postbox-header"><span>Header / Footer Analytics Scripts & SMTP Status</span></div>
+    <div class="wp-postbox-body">
+      <p style="margin-top:0;">SMTP Email Notifications: <strong><%= smtpConfigured ? '✅ Configured via .env' : '⚪ Not configured (messages still save to Admin -> Messages)' %></strong></p>
+      <div class="wp-form-field"><label>Header Scripts (e.g. Google Analytics / Search Console tag)</label><textarea name="header_scripts" class="wp-textarea" rows="3"><%= settings.scripts.header_scripts || '' %></textarea></div>
+      <div class="wp-form-field"><label>Footer Scripts</label><textarea name="footer_scripts" class="wp-textarea" rows="3"><%= settings.scripts.footer_scripts || '' %></textarea></div>
+    </div>
+  </div>
+
+  <button type="submit" class="wp-btn wp-btn-primary">Save All Settings</button>
+</form>
+<%- include('./partials/admin-footer') %>

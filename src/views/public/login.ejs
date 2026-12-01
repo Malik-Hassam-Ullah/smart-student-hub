@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container" style="max-width:460px;">
+    <div class="card" style="padding:26px;">
+      <h1 style="margin:0 0 6px;font-size:1.6rem;">Sign In</h1>
+      <p style="margin:0 0 18px;color:var(--text-muted);">Welcome back to <%= siteSettings?.general?.site_name || 'Study Hub' %></p>
+
+      <% if (notice) { %><div class="alert alert-success"><%= notice %></div><% } %>
+      <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+      <form action="/login" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input type="hidden" name="next" value="<%= nextUrl %>" />
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input id="email" type="email" name="email" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" type="password" name="password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Login</button>
+      </form>
+
+      <div style="margin-top:16px;display:flex;justify-content:space-between;font-size:0.9rem;">
+        <a href="/forgot-password">Forgot Password?</a>
+        <a href="/register">Create Account</a>
+      </div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/footer') %>

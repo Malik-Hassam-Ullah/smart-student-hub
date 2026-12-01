@@ -1,0 +1,94 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container">
+    <h1 class="section-title" style="margin-bottom:18px;">My Student Dashboard & Profile</h1>
+
+    <% if (success) { %><div class="alert alert-success"><%= success %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <div class="detail-layout">
+      <div style="display:grid;gap:20px;">
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:1.25rem;">🏆 Best Quiz Scores</h2>
+          <% if (bestScores.length === 0) { %>
+            <p style="color:var(--text-muted);margin:0;">You have not completed any quizzes yet. <a href="/quizzes">Attempt a workshop quiz</a> to track your best scores!</p>
+          <% } else { %>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Quiz</th><th>Code</th><th>Best Score</th><th>Status</th><th>Date</th></tr></thead>
+                <tbody>
+                  <% bestScores.forEach(function(a) { %>
+                    <tr>
+                      <td><a href="/quiz/<%= a.quiz.slug %>"><%= a.quiz.title %></a></td>
+                      <td><%= a.quiz.course_code || '—' %></td>
+                      <td><strong><%= a.score %>/<%= a.total %> (<%= a.percentage %>%)</strong></td>
+                      <td><span class="badge <%= a.passed ? 'badge-success' : 'badge-danger' %>"><%= a.passed ? 'Pass' : 'Fail' %></span></td>
+                      <td><%= formatDate(a.created_at) %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:1.25rem;">📜 Recent Attempt History</h2>
+          <% if (attempts.length === 0) { %>
+            <p style="color:var(--text-muted);margin:0;">No attempt history recorded yet.</p>
+          <% } else { %>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Quiz</th><th>Score</th><th>Percentage</th><th>Date</th></tr></thead>
+                <tbody>
+                  <% attempts.forEach(function(a) { %>
+                    <tr>
+                      <td><%= a.quiz?.title || 'Quiz' %></td>
+                      <td><%= a.score %>/<%= a.total %></td>
+                      <td><%= a.percentage %>%</td>
+                      <td><%= formatDate(a.created_at) %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <aside class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+          <% if (currentUser.avatar_url) { %>
+            <img src="<%= currentUser.avatar_url %>" alt="<%= currentUser.full_name %>" style="width:56px;height:56px;border-radius:999px;object-fit:cover;" />
+          <% } else { %>
+            <div class="brand-badge" style="width:56px;height:56px;border-radius:999px;font-size:1.2rem;"><%= (currentUser.full_name || 'S')[0].toUpperCase() %></div>
+          <% } %>
+          <div>
+            <strong><%= currentUser.full_name %></strong>
+            <div style="font-size:0.85rem;color:var(--text-muted);"><%= currentUser.email %></div>
+            <span class="badge"><%= currentUser.role %></span>
+          </div>
+        </div>
+
+        <form action="/profile" method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <div class="form-group">
+            <label for="pf_name">Full Name</label>
+            <input id="pf_name" type="text" name="full_name" value="<%= currentUser.full_name %>" required />
+          </div>
+          <div class="form-group">
+            <label for="pf_avatar">Avatar Image (upload or URL)</label>
+            <input id="pf_avatar" type="file" name="avatar_file" accept="image/*" style="margin-bottom:6px;" />
+            <input type="url" name="avatar_url" value="<%= currentUser.avatar_url || '' %>" placeholder="https://..." />
+          </div>
+          <div class="form-group">
+            <label for="pf_pass">Change Password (optional)</label>
+            <input id="pf_pass" type="password" name="new_password" minlength="8" placeholder="Leave blank to keep current" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Save Profile</button>
+        </form>
+      </aside>
+    </div>
+  </div>
+</section>
+<%- include('../partials/footer') %>

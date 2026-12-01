@@ -1,0 +1,38 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Contact Messages Inbox</h1>
+</div>
+
+<div class="wp-table-wrap">
+  <table class="wp-list-table">
+    <thead><tr><th>Status</th><th>From</th><th>Subject & Message</th><th>Received</th><th>Actions</th></tr></thead>
+    <tbody>
+      <% if (messages.length === 0) { %>
+        <tr><td colspan="5">No contact messages yet.</td></tr>
+      <% } %>
+      <% messages.forEach(function(m) { %>
+        <tr style="<%= !m.is_read ? 'font-weight:600;background:#fffdf0;' : '' %>">
+          <td><%= m.is_read ? 'Read' : '🔵 Unread' %></td>
+          <td><%= m.name %><br/><a href="mailto:<%= m.email %>"><%= m.email %></a></td>
+          <td>
+            <div><strong><%= m.subject %></strong></div>
+            <div style="font-weight:400;margin-top:4px;white-space:pre-wrap;"><%= m.message %></div>
+          </td>
+          <td><%= formatDate(m.created_at) %></td>
+          <td style="display:flex;gap:6px;">
+            <form action="/admin/messages/<%= m.id %>/toggle-read" method="POST" style="margin:0;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <input type="hidden" name="is_read" value="<%= m.is_read ? 'false' : 'true' %>" />
+              <button type="submit" class="wp-btn"><%= m.is_read ? 'Mark Unread' : 'Mark Read' %></button>
+            </form>
+            <form action="/admin/messages/<%= m.id %>/delete" method="POST" style="margin:0;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <button type="submit" class="wp-btn wp-btn-danger" data-confirm="Delete message?">Delete</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/admin-footer') %>

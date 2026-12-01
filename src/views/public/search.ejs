@@ -1,0 +1,70 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container">
+    <h1 class="section-title" style="margin-bottom:14px;">Global Search</h1>
+    <form action="/search" method="GET" class="filter-bar" style="grid-template-columns:1fr auto;">
+      <input type="text" name="q" value="<%= q %>" placeholder="<%= t('searchPlaceholder') %>" aria-label="Search query" />
+      <button type="submit" class="btn btn-primary"><%= t('search') %></button>
+    </form>
+
+    <% if (!q) { %>
+      <div class="empty-state">Enter a course code (e.g. <strong>8601</strong>), assignment title, quiz name, or blog topic above.</div>
+    <% } else { %>
+      <p style="color:var(--text-muted);margin-bottom:20px;">
+        Showing matches for <strong>"<%= q %>"</strong> —
+        <%= results.resources.length %> resource(s),
+        <%= results.quizzes.length %> quiz(zes),
+        <%= results.posts.length %> blog post(s)
+      </p>
+
+      <h2 style="margin:20px 0 12px;">Resources</h2>
+      <% if (results.resources.length === 0) { %>
+        <p style="color:var(--text-muted);">No matching resources.</p>
+      <% } else { %>
+        <div class="grid grid-3">
+          <% results.resources.forEach(function(r) { %>
+            <article class="card">
+              <div class="card-meta">
+                <% if (r.course_code) { %><span class="badge"><%= r.course_code %></span><% } %>
+                <% if (r.semester) { %><span class="badge badge-accent"><%= r.semester %></span><% } %>
+              </div>
+              <h3 class="card-title"><a href="/resource/<%= r.slug %>"><%= r.title %></a></h3>
+              <a href="/resource/<%= r.slug %>" class="btn btn-sm btn-primary" style="margin-top:auto;"><%= t('viewDetails') %></a>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <h2 style="margin:28px 0 12px;">Workshop Quizzes</h2>
+      <% if (results.quizzes.length === 0) { %>
+        <p style="color:var(--text-muted);">No matching quizzes.</p>
+      <% } else { %>
+        <div class="grid grid-4">
+          <% results.quizzes.forEach(function(qz) { %>
+            <article class="card">
+              <div class="card-meta"><span class="badge"><%= qz.course_code || 'QUIZ' %></span></div>
+              <h3 class="card-title"><a href="/quiz/<%= qz.slug %>"><%= qz.title %></a></h3>
+              <a href="/quiz/<%= qz.slug %>" class="btn btn-sm btn-accent" style="margin-top:auto;"><%= t('attemptQuiz') %></a>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <h2 style="margin:28px 0 12px;">Blog Posts</h2>
+      <% if (results.posts.length === 0) { %>
+        <p style="color:var(--text-muted);">No matching blog posts.</p>
+      <% } else { %>
+        <div class="grid grid-3">
+          <% results.posts.forEach(function(post) { %>
+            <article class="card">
+              <h3 class="card-title"><a href="/blog/<%= post.slug %>"><%= post.title %></a></h3>
+              <p style="margin:0;color:var(--text-muted);font-size:0.9rem;"><%= post.excerpt || '' %></p>
+              <a href="/blog/<%= post.slug %>" class="btn btn-sm btn-outline" style="margin-top:auto;"><%= t('readMore') %></a>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    <% } %>
+  </div>
+</section>
+<%- include('../partials/footer') %>

@@ -1,0 +1,142 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Dashboard</h1>
+  <a href="/admin/resources/new" class="wp-btn wp-btn-primary">+ Add Resource</a>
+  <a href="/admin/quizzes/new" class="wp-btn">+ Add Quiz</a>
+</div>
+
+<div class="wp-grid">
+  <div class="stat-card"><div class="stat-num"><%= stats.counts.resources %></div><div class="stat-label">Resources</div></div>
+  <div class="stat-card"><div class="stat-num"><%= stats.counts.quizzes %></div><div class="stat-label">Quizzes</div></div>
+  <div class="stat-card"><div class="stat-num"><%= stats.counts.posts %></div><div class="stat-label">Blog Posts</div></div>
+  <div class="stat-card"><div class="stat-num"><%= stats.counts.users %></div><div class="stat-label">Registered Users</div></div>
+  <div class="stat-card"><div class="stat-num"><%= stats.counts.downloads %></div><div class="stat-label">Total Downloads</div></div>
+  <div class="stat-card" style="border-left-color:#d63638;"><div class="stat-num"><%= stats.counts.pendingComments %></div><div class="stat-label">Pending Comments</div></div>
+  <div class="stat-card" style="border-left-color:#dba617;"><div class="stat-num"><%= stats.counts.unreadMessages %></div><div class="stat-label">Unread Messages</div></div>
+</div>
+
+<div class="wp-postbox">
+  <div class="wp-postbox-header">
+    <span>📈 Downloads & Views — Last 30 Days</span>
+    <span style="font-size:12px;color:#50575e;">Total Views: <%= stats.counts.views %> | Total Downloads: <%= stats.counts.downloads %></span>
+  </div>
+  <div class="wp-postbox-body">
+    <canvas id="metricsChart" height="90" style="width:100%;max-height:240px;"></canvas>
+  </div>
+</div>
+
+<div class="wp-grid-2">
+  <div>
+    <div class="wp-postbox">
+      <div class="wp-postbox-header">
+        <span>Recent Uploads</span>
+        <a href="/admin/resources">View All</a>
+      </div>
+      <div class="wp-postbox-body" style="padding:0;">
+        <table class="wp-list-table">
+          <thead><tr><th>Title</th><th>Code</th><th>Downloads</th><th>Status</th></tr></thead>
+          <tbody>
+            <% if (stats.recentUploads.length === 0) { %>
+              <tr><td colspan="4">No resources yet.</td></tr>
+            <% } %>
+            <% stats.recentUploads.forEach(function(r) { %>
+              <tr>
+                <td><a href="/admin/resources/<%= r.id %>/edit"><strong><%= r.title %></strong></a></td>
+                <td><%= r.course_code || '—' %></td>
+                <td><%= r.downloads || 0 %></td>
+                <td><%= r.status %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="wp-postbox">
+      <div class="wp-postbox-header">
+        <span>Recent Activity Log</span>
+        <a href="/admin/tools">Full Log</a>
+      </div>
+      <div class="wp-postbox-body" style="padding:0;">
+        <table class="wp-list-table">
+          <thead><tr><th>Action</th><th>Entity</th><th>User</th><th>Time</th></tr></thead>
+          <tbody>
+            <% if (stats.recentActivity.length === 0) { %>
+              <tr><td colspan="4">No recent activity logged.</td></tr>
+            <% } %>
+            <% stats.recentActivity.forEach(function(act) { %>
+              <tr>
+                <td><strong><%= act.action %></strong></td>
+                <td><%= act.entity %></td>
+                <td><%= act.actor?.full_name || 'System' %></td>
+                <td><%= formatDate(act.created_at) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="wp-postbox">
+      <div class="wp-postbox-header"><span>Quick Draft Post</span></div>
+      <div class="wp-postbox-body">
+        <form action="/admin/posts/quick-draft" method="POST">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <div class="wp-form-field">
+            <label for="qd_title">Title</label>
+            <input id="qd_title" type="text" name="title" class="wp-input" required placeholder="What's on your mind?" />
+          </div>
+          <div class="wp-form-field">
+            <label for="qd_content">Content</label>
+            <textarea id="qd_content" name="content" class="wp-textarea" placeholder="Draft your announcement or guide..."></textarea>
+          </div>
+          <button type="submit" class="wp-btn wp-btn-primary">Save Draft</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const series = <%- JSON.stringify(stats.chart30Days || []) %>;
+    const canvas = document.getElementById('metricsChart');
+    if (!canvas || !canvas.getContext || series.length === 0) return;
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width = canvas.parentElement.clientWidth || 720;
+    const height = canvas.height = 200;
+    const pad = 28;
+    const maxVal = Math.max(5, ...series.map((d) => Math.max(d.views, d.downloads)));
+
+    ctx.clearRect(0, 0, width, height);
+    ctx.strokeStyle = '#dcdcde';
+    ctx.beginPath();
+    ctx.moveTo(pad, height - pad);
+    ctx.lineTo(width - 10, height - pad);
+    ctx.stroke();
+
+    function drawLine(key, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      series.forEach((pt, idx) => {
+        const x = pad + (idx / Math.max(1, series.length - 1)) * (width - pad - 14);
+        const y = height - pad - (pt[key] / maxVal) * (height - pad - 16);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    drawLine('views', '#2271b1');
+    drawLine('downloads', '#00a32a');
+
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = '#2271b1';
+    ctx.fillText('● Views', pad, 14);
+    ctx.fillStyle = '#00a32a';
+    ctx.fillText('● Downloads', pad + 70, 14);
+  })();
+</script>
+<%- include('./partials/admin-footer') %>

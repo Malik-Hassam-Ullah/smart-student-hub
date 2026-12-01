@@ -1,0 +1,85 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Users</h1>
+</div>
+
+<div class="wp-postbox">
+  <div class="wp-postbox-header"><span>Add New User</span></div>
+  <div class="wp-postbox-body">
+    <form action="/admin/users/create" method="POST" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end;">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label>Full Name</label><input type="text" name="full_name" required class="wp-input" /></div>
+      <div><label>Email</label><input type="email" name="email" required class="wp-input" /></div>
+      <div><label>Password (8+ chars)</label><input type="password" name="password" required minlength="8" class="wp-input" /></div>
+      <div>
+        <label>Role</label>
+        <select name="role" class="wp-select">
+          <option value="student">Student</option>
+          <option value="editor">Editor</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <button type="submit" class="wp-btn wp-btn-primary">Create User</button>
+    </form>
+  </div>
+</div>
+
+<div class="wp-tablenav">
+  <form method="GET" action="/admin/users" class="wp-tablenav-group">
+    <select name="role" class="wp-select" style="width:auto;">
+      <option value="">All Roles</option>
+      <option value="admin" <%= filters.role === 'admin' ? 'selected' : '' %>>Admin</option>
+      <option value="editor" <%= filters.role === 'editor' ? 'selected' : '' %>>Editor</option>
+      <option value="student" <%= filters.role === 'student' ? 'selected' : '' %>>Student</option>
+    </select>
+    <input type="text" name="q" value="<%= filters.q %>" class="wp-input" style="width:200px;" placeholder="Search users..." />
+    <button type="submit" class="wp-btn">Filter</button>
+  </form>
+  <span><%= total %> user(s)</span>
+</div>
+
+<div class="wp-table-wrap">
+  <table class="wp-list-table">
+    <thead><tr><th>Name</th><th>Email</th><th>Role & Status</th><th>Quiz Attempts</th><th>Joined</th><th>Actions</th></tr></thead>
+    <tbody>
+      <% users.forEach(function(u) { %>
+        <tr>
+          <td><strong><%= u.full_name %></strong></td>
+          <td><%= u.email %></td>
+          <td>
+            <form action="/admin/users/<%= u.id %>/update" method="POST" style="display:flex;gap:6px;align-items:center;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <select name="role" class="wp-select" style="width:auto;">
+                <option value="student" <%= u.role === 'student' ? 'selected' : '' %>>Student</option>
+                <option value="editor" <%= u.role === 'editor' ? 'selected' : '' %>>Editor</option>
+                <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Admin</option>
+              </select>
+              <select name="is_active" class="wp-select" style="width:auto;">
+                <option value="true" <%= u.is_active !== false ? 'selected' : '' %>>Active</option>
+                <option value="false" <%= u.is_active === false ? 'selected' : '' %>>Disabled</option>
+              </select>
+              <button type="submit" class="wp-btn">Save</button>
+            </form>
+          </td>
+          <td><a href="/admin/users/<%= u.id %>/attempts" class="wp-btn">View Attempts</a></td>
+          <td><%= formatDate(u.created_at) %></td>
+          <td style="display:flex;gap:6px;">
+            <form action="/admin/users/<%= u.id %>/reset-password" method="POST" style="margin:0;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <button type="submit" class="wp-btn">Reset PW</button>
+            </form>
+            <% if (u.id !== currentUser.id) { %>
+              <form action="/admin/users/<%= u.id %>/delete" method="POST" style="margin:0;">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="wp-btn wp-btn-danger" data-confirm="Delete user permanently?">Delete</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<%- include('../partials/pagination', { page, totalPages }) %>
+<%- include('./partials/admin-footer') %>

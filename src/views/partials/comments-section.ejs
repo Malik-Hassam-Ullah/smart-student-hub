@@ -1,0 +1,42 @@
+<section class="card" style="margin-top:24px;" id="comments">
+  <h2 style="margin:0 0 12px;font-size:1.25rem;">💬 Comments (<%= comments.length %>)</h2>
+
+  <% if (currentUser) { %>
+    <form data-ajax-comment="1" style="margin-bottom:20px;">
+      <input type="hidden" name="parent_type" value="<%= parentType %>" />
+      <% if (parentId) { %><input type="hidden" name="parent_id" value="<%= parentId %>" /><% } %>
+      <input type="text" name="_website" class="honeypot" tabindex="-1" autocomplete="off" />
+      <div class="form-group">
+        <label for="commentBody">Posting as <strong><%= currentUser.full_name %></strong></label>
+        <textarea id="commentBody" name="body" required minlength="2" maxlength="2000" placeholder="Ask a question or share helpful feedback..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Post Comment</button>
+    </form>
+  <% } else { %>
+    <div class="alert alert-info">
+      Please <a href="/login?next=<%= encodeURIComponent(currentUrl) %>">log in</a> or <a href="/register">register</a> to leave a comment.
+    </div>
+  <% } %>
+
+  <% if (comments.length === 0) { %>
+    <p style="color:var(--text-muted);margin:0;">No comments yet. Be the first to share your thoughts!</p>
+  <% } else { %>
+    <div style="display:grid;gap:12px;">
+      <% comments.forEach(function(c) { %>
+        <article style="padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt);">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong><%= c.name %></strong>
+            <span style="font-size:0.82rem;color:var(--text-muted);"><%= formatDate(c.created_at) %></span>
+          </div>
+          <p class="<%= hasUrduScript(c.body) ? 'urdu-text' : '' %>" style="margin:0;"><%= c.body %></p>
+          <% if (c.reply_body) { %>
+            <div style="margin-top:10px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--surface);border-radius:6px;">
+              <strong style="font-size:0.85rem;color:var(--accent);">Admin Reply:</strong>
+              <p style="margin:4px 0 0;"><%= c.reply_body %></p>
+            </div>
+          <% } %>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>

@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container" style="max-width:860px;">
+    <nav class="breadcrumb"><a href="/">Home</a> / <span><%= page.title %></span></nav>
+    <article class="card" style="padding:28px;">
+      <h1 style="margin-top:0;font-size:1.9rem;"><%= page.title %></h1>
+      <div class="rich-content <%= hasUrduScript(page.content) ? 'urdu-text' : '' %>">
+        <%- page.content %>
+      </div>
+    </article>
+  </div>
+</section>
+<%- include('../partials/footer') %>

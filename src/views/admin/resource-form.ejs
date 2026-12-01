@@ -1,0 +1,137 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1><%= isEdit ? 'Edit Resource' : 'Add New Resource' %></h1>
+  <a href="/admin/resources" class="wp-btn">← All Resources</a>
+  <% if (isEdit && resource.slug) { %>
+    <a href="/resource/<%= resource.slug %>" target="_blank" class="wp-btn">View Resource</a>
+  <% } %>
+</div>
+
+<form action="/admin/resources/save" method="POST" enctype="multipart/form-data" id="resourceForm">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <% if (isEdit) { %><input type="hidden" name="id" value="<%= resource.id %>" /><% } %>
+  <input type="hidden" name="file_path" value="<%= resource.file_path || '' %>" />
+
+  <div class="wp-editor-layout">
+    <div>
+      <div class="wp-postbox">
+        <div class="wp-postbox-body">
+          <div class="wp-form-field">
+            <label for="r_title">Resource Title *</label>
+            <input id="r_title" type="text" name="title" value="<%= resource.title || '' %>" required class="wp-input" placeholder="e.g. 8601 General Methods of Teaching Solved Assignment 1 Autumn 2025" />
+          </div>
+          <div class="wp-form-field">
+            <label for="r_slug">Slug (optional — auto-generated if blank)</label>
+            <input id="r_slug" type="text" name="slug" value="<%= resource.slug || '' %>" class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label>Description (supports Urdu RTL & formatting)</label>
+            <div id="quillEditor" style="height:260px;background:#fff;"><%- resource.description || '' %></div>
+            <textarea name="description" id="hiddenDescription" style="display:none;"><%- resource.description || '' %></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="wp-postbox">
+        <div class="wp-postbox-header"><span>Attachment / File / Video Link</span></div>
+        <div class="wp-postbox-body">
+          <div class="wp-form-field">
+            <label for="r_file_upload">Upload File directly to Supabase Storage (PDF, DOC, PPT, ZIP, Image — up to 50 MB)</label>
+            <input id="r_file_upload" type="file" name="resource_file" class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label for="r_file_url">OR External File URL (Google Drive, Mega, Direct PDF link)</label>
+            <input id="r_file_url" type="url" name="file_url" value="<%= resource.file_url || '' %>" class="wp-input" placeholder="https://..." />
+          </div>
+          <div class="wp-form-field">
+            <label for="r_video_url">Video / Lecture URL (YouTube link embeds automatically)</label>
+            <input id="r_video_url" type="url" name="video_url" value="<%= resource.video_url || '' %>" class="wp-input" placeholder="https://www.youtube.com/watch?v=..." />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="wp-postbox">
+        <div class="wp-postbox-header"><span>Publish & Classification</span></div>
+        <div class="wp-postbox-body">
+          <div class="wp-form-field">
+            <label for="r_status">Status</label>
+            <select id="r_status" name="status" class="wp-select">
+              <option value="published" <%= resource.status === 'published' ? 'selected' : '' %>>Published</option>
+              <option value="draft" <%= resource.status === 'draft' ? 'selected' : '' %>>Draft</option>
+              <option value="trash" <%= resource.status === 'trash' ? 'selected' : '' %>>Trash</option>
+            </select>
+          </div>
+          <div class="wp-form-field">
+            <label for="r_category">Category *</label>
+            <select id="r_category" name="category" class="wp-select" required>
+              <% resourceCategories.forEach(function(c) { %>
+                <option value="<%= c.slug %>" <%= resource.category === c.slug ? 'selected' : '' %>><%= c.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="wp-form-field">
+            <label for="r_program">Program</label>
+            <select id="r_program" name="program_id" class="wp-select">
+              <option value="">All / General</option>
+              <% programs.forEach(function(p) { %>
+                <option value="<%= p.id %>" <%= resource.program_id === p.id ? 'selected' : '' %>><%= p.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="wp-form-field">
+            <label for="r_code">Course Code</label>
+            <input id="r_code" type="text" name="course_code" value="<%= resource.course_code || '' %>" class="wp-input" placeholder="e.g. 8601" />
+          </div>
+          <div class="wp-form-field">
+            <label for="r_sem">Semester</label>
+            <input id="r_sem" type="text" name="semester" value="<%= resource.semester || '' %>" class="wp-input" placeholder="e.g. Autumn 2025" />
+          </div>
+          <div class="wp-form-field">
+            <label for="r_level">Level</label>
+            <input id="r_level" type="text" name="level" value="<%= resource.level || '' %>" class="wp-input" placeholder="e.g. Bachelor / Master" />
+          </div>
+          <button type="submit" class="wp-btn wp-btn-primary" style="width:100%;"><%= isEdit ? 'Update Resource' : 'Publish Resource' %></button>
+        </div>
+      </div>
+
+      <div class="wp-postbox">
+        <div class="wp-postbox-header"><span>Thumbnail Image</span></div>
+        <div class="wp-postbox-body">
+          <% if (resource.thumbnail_url) { %>
+            <img src="<%= resource.thumbnail_url %>" alt="" style="max-height:140px;margin-bottom:10px;border-radius:4px;" />
+          <% } %>
+          <div class="wp-form-field">
+            <label for="r_thumb_file">Upload Thumbnail</label>
+            <input id="r_thumb_file" type="file" name="thumbnail_file" accept="image/*" class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label for="r_thumb_url">Or Image URL</label>
+            <input id="r_thumb_url" type="url" name="thumbnail_url" value="<%= resource.thumbnail_url || '' %>" class="wp-input" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const hidden = document.getElementById('hiddenDescription');
+    const editorEl = document.getElementById('quillEditor');
+    if (window.Quill && editorEl) {
+      const quill = new Quill('#quillEditor', {
+        theme: 'snow',
+        modules: { toolbar: [[{ header: [2, 3, false] }], ['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], [{ direction: 'rtl' }], ['link', 'clean']] }
+      });
+      document.getElementById('resourceForm').addEventListener('submit', function () {
+        hidden.value = quill.root.innerHTML;
+      });
+    } else if (editorEl) {
+      hidden.style.display = 'block';
+      editorEl.style.display = 'none';
+    }
+  });
+</script>
+<%- include('./partials/admin-footer') %>

@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<main class="section" style="min-height:80vh;display:flex;align-items:center;">
+  <div class="container" style="max-width:620px;text-align:center;">
+    <div class="card" style="padding:38px 24px;">
+      <span class="badge" style="margin:0 auto 12px;">Scheduled Maintenance</span>
+      <h1 style="margin:0 0 10px;"><%= siteSettings?.general?.site_name || 'Study Hub' %></h1>
+      <p style="color:var(--text-muted);font-size:1.05rem;"><%= message %></p>
+      <a href="/login" class="btn btn-sm btn-outline" style="margin:12px auto 0;">Staff Login</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Tools, Exports & Activity Log</h1>
+</div>
+
+<div class="wp-grid">
+  <div class="wp-postbox">
+    <div class="wp-postbox-header"><span>CSV & ZIP Exports</span></div>
+    <div class="wp-postbox-body" style="display:flex;flex-wrap:wrap;gap:8px;">
+      <a href="/admin/tools/export/resources" class="wp-btn">Export Resources CSV</a>
+      <a href="/admin/tools/export/users" class="wp-btn">Export Users CSV</a>
+      <a href="/admin/tools/export/attempts" class="wp-btn">Export Quiz Attempts CSV</a>
+      <a href="/admin/tools/export-zip" class="wp-btn wp-btn-primary">Download Backup ZIP</a>
+    </div>
+  </div>
+
+  <div class="wp-postbox">
+    <div class="wp-postbox-header"><span>System Maintenance</span></div>
+    <div class="wp-postbox-body" style="display:flex;flex-wrap:wrap;gap:10px;">
+      <form action="/admin/tools/regenerate-sitemap" method="POST" style="margin:0;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button type="submit" class="wp-btn wp-btn-primary">Regenerate sitemap.xml</button>
+      </form>
+      <form action="/admin/tools/clear-cache" method="POST" style="margin:0;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button type="submit" class="wp-btn">Clear App Cache</button>
+      </form>
+      <a href="/sitemap.xml" target="_blank" class="wp-btn">View sitemap.xml</a>
+    </div>
+  </div>
+</div>
+
+<div class="wp-postbox">
+  <div class="wp-postbox-header"><span>Admin Activity Log (Latest 50)</span></div>
+  <div class="wp-postbox-body" style="padding:0;">
+    <table class="wp-list-table">
+      <thead><tr><th>User</th><th>Action</th><th>Entity</th><th>Entity ID</th><th>Details</th><th>Timestamp</th></tr></thead>
+      <tbody>
+        <% if (logs.length === 0) { %>
+          <tr><td colspan="6">No activity recorded yet.</td></tr>
+        <% } %>
+        <% logs.forEach(function(log) { %>
+          <tr>
+            <td><%= log.actor?.full_name || log.actor?.email || 'System' %></td>
+            <td><strong><%= log.action %></strong></td>
+            <td><%= log.entity %></td>
+            <td><code><%= log.entity_id || '—' %></code></td>
+            <td><code><%= JSON.stringify(log.details || {}) %></code></td>
+            <td><%= formatDate(log.created_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('./partials/admin-footer') %>

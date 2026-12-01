@@ -1,0 +1,41 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Bulk Import Resources</h1>
+  <a href="/admin/resources" class="wp-btn">← Back to Resources</a>
+</div>
+
+<div class="wp-postbox">
+  <div class="wp-postbox-header"><span>Upload CSV or Paste Pipe-Separated Lines</span></div>
+  <div class="wp-postbox-body">
+    <form action="/admin/resources/import" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div class="wp-form-field">
+        <label>Default Category (used when not specified in row)</label>
+        <select name="default_category" class="wp-select" style="max-width:320px;">
+          <% resourceCategories.forEach(function(c) { %>
+            <option value="<%= c.slug %>"><%= c.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="wp-form-field">
+        <label>Default Program</label>
+        <select name="default_program_id" class="wp-select" style="max-width:320px;">
+          <option value="">None</option>
+          <% programs.forEach(function(p) { %>
+            <option value="<%= p.id %>"><%= p.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="wp-form-field">
+        <label>Option A: Upload CSV File (headers: <code>title,category,course_code,semester,program,file_url,description</code>)</label>
+        <input type="file" name="csv_file" accept=".csv,text/csv" class="wp-input" />
+      </div>
+      <div class="wp-form-field">
+        <label>Option B: Paste Lines (format: <code>title | category | course_code | semester | file_url | description</code>)</label>
+        <textarea name="pasted_lines" class="wp-textarea" rows="8" placeholder="8601 Solved Assignment 1 | solved-assignments | 8601 | Autumn 2025 | https://example.com/8601.pdf | Complete solved assignment"></textarea>
+      </div>
+      <button type="submit" class="wp-btn wp-btn-primary">Run Bulk Import</button>
+    </form>
+  </div>
+</div>
+<%- include('./partials/admin-footer') %>

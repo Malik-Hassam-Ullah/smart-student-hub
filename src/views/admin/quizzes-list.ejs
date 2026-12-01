@@ -1,0 +1,86 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Quizzes</h1>
+  <a href="/admin/quizzes/new" class="wp-btn wp-btn-primary">Add New Quiz</a>
+</div>
+
+<ul class="wp-subsubsub">
+  <% const counts = listing.statusCounts || { all: 0, published: 0, draft: 0, trash: 0 }; %>
+  <li><a href="/admin/quizzes?status=all" class="<%= filters.status === 'all' ? 'current' : '' %>">All (<%= counts.all %>)</a> |</li>
+  <li><a href="/admin/quizzes?status=published" class="<%= filters.status === 'published' ? 'current' : '' %>">Published (<%= counts.published %>)</a> |</li>
+  <li><a href="/admin/quizzes?status=draft" class="<%= filters.status === 'draft' ? 'current' : '' %>">Draft (<%= counts.draft %>)</a> |</li>
+  <li><a href="/admin/quizzes?status=trash" class="<%= filters.status === 'trash' ? 'current' : '' %>">Trash (<%= counts.trash %>)</a></li>
+</ul>
+
+<div class="wp-tablenav">
+  <form method="GET" action="/admin/quizzes" class="wp-tablenav-group">
+    <input type="hidden" name="status" value="<%= filters.status %>" />
+    <select name="program" class="wp-select" style="width:auto;">
+      <option value="">All Programs</option>
+      <% programs.forEach(function(p) { %>
+        <option value="<%= p.id %>" <%= filters.program_id === p.id ? 'selected' : '' %>><%= p.name %></option>
+      <% }) %>
+    </select>
+    <input type="text" name="q" value="<%= filters.q %>" class="wp-input" style="width:200px;" placeholder="Search quizzes..." />
+    <button type="submit" class="wp-btn">Filter</button>
+  </form>
+</div>
+
+<form method="POST" action="/admin/quizzes/bulk">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <div class="wp-tablenav">
+    <div class="wp-tablenav-group">
+      <select name="bulk_action" class="wp-select" style="width:auto;">
+        <option value="">Bulk Actions</option>
+        <option value="published">Publish</option>
+        <option value="draft">Move to Draft</option>
+        <option value="trash">Move to Trash</option>
+        <option value="delete">Delete Permanently</option>
+      </select>
+      <button type="submit" class="wp-btn">Apply</button>
+    </div>
+    <span><%= listing.total %> quizzes</span>
+  </div>
+
+  <div class="wp-table-wrap">
+    <table class="wp-list-table">
+      <thead>
+        <tr>
+          <th style="width:32px;"><input type="checkbox" class="wp-select-all" /></th>
+          <th>Title</th>
+          <th>Code</th>
+          <th>Questions</th>
+          <th>Timer</th>
+          <th>Status</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (listing.items.length === 0) { %>
+          <tr><td colspan="7">No quizzes found.</td></tr>
+        <% } %>
+        <% listing.items.forEach(function(qz) { %>
+          <tr>
+            <td><input type="checkbox" name="ids" value="<%= qz.id %>" class="wp-row-check" /></td>
+            <td>
+              <strong><a href="/admin/quizzes/<%= qz.id %>/edit"><%= qz.title %></a></strong>
+              <div class="wp-row-actions">
+                <a href="/admin/quizzes/<%= qz.id %>/edit">Edit & Questions</a> |
+                <a href="/admin/quizzes/<%= qz.id %>/attempts">Attempts & Stats</a> |
+                <a href="/quiz/<%= qz.slug %>" target="_blank">Preview</a>
+              </div>
+            </td>
+            <td><%= qz.course_code || '—' %></td>
+            <td><%= qz.question_count || 0 %></td>
+            <td><%= qz.time_limit_min ? qz.time_limit_min + ' min' : 'Untimed' %></td>
+            <td><strong><%= qz.status %></strong></td>
+            <td><%= formatDate(qz.created_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</form>
+
+<%- include('../partials/pagination', { page: listing.page, totalPages: listing.totalPages }) %>
+<%- include('./partials/admin-footer') %>

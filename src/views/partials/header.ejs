@@ -1,0 +1,66 @@
+<%- include('./head') %>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/">
+      <% if (siteSettings?.appearance?.logo_url) { %>
+        <img src="<%= siteSettings.appearance.logo_url %>" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %>" />
+      <% } else { %>
+        <span class="brand-badge">SH</span>
+      <% } %>
+      <span><%= siteSettings?.general?.site_name || 'Study Hub' %></span>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <% (siteMenus?.header || []).forEach(function(item) { %>
+        <a href="<%= item.url %>" target="<%= item.target || '_self' %>" class="<%= currentPath === item.url ? 'active' : '' %>"><%= item.label %></a>
+      <% }) %>
+    </nav>
+
+    <div class="header-actions">
+      <a href="/search" class="icon-btn" title="<%= t('search') %>" aria-label="<%= t('search') %>">🔍</a>
+      <a href="/lang/<%= lang === 'ur' ? 'en' : 'ur' %>" class="icon-btn" title="Switch Language"><%= t('langSwitch') %></a>
+      <button type="button" id="themeToggle" class="icon-btn" title="<%= t('darkMode') %>" aria-label="<%= t('darkMode') %>">🌓</button>
+
+      <div class="auth-links-desktop">
+        <% if (currentUser) { %>
+          <% if (['admin', 'editor'].includes(currentUser.role)) { %>
+            <a href="/admin" class="btn btn-sm btn-accent"><%= t('adminPanel') %></a>
+          <% } %>
+          <a href="/profile" class="btn btn-sm btn-outline"><%= currentUser.full_name || t('profile') %></a>
+          <form action="/logout" method="POST" style="display:inline;margin:0;">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button type="submit" class="btn btn-sm btn-outline"><%= t('logout') %></button>
+          </form>
+        <% } else { %>
+          <a href="/login" class="btn btn-sm btn-outline"><%= t('login') %></a>
+          <a href="/register" class="btn btn-sm btn-primary"><%= t('register') %></a>
+        <% } %>
+      </div>
+
+      <button type="button" id="navToggle" class="icon-btn nav-toggle" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open menu">☰</button>
+    </div>
+  </div>
+
+  <div id="mobileDrawer" class="mobile-drawer">
+    <% (siteMenus?.header || []).forEach(function(item) { %>
+      <a href="<%= item.url %>" target="<%= item.target || '_self' %>"><%= item.label %></a>
+    <% }) %>
+    <hr style="border:0;border-top:1px solid var(--border);margin:10px 0;" />
+    <% if (currentUser) { %>
+      <% if (['admin', 'editor'].includes(currentUser.role)) { %>
+        <a href="/admin">⚙️ <%= t('adminPanel') %></a>
+      <% } %>
+      <a href="/profile">👤 <%= currentUser.full_name || t('profile') %></a>
+      <form action="/logout" method="POST" style="margin-top:8px;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button type="submit" class="btn btn-outline" style="width:100%;"><%= t('logout') %></button>
+      </form>
+    <% } else { %>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <a href="/login" class="btn btn-outline" style="flex:1;"><%= t('login') %></a>
+        <a href="/register" class="btn btn-primary" style="flex:1;"><%= t('register') %></a>
+      </div>
+    <% } %>
+  </div>
+</header>
+<main id="mainContent">

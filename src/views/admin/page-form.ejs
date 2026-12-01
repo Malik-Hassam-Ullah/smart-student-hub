@@ -1,0 +1,74 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1><%= isEdit ? 'Edit Page' : 'Add New Page' %></h1>
+  <a href="/admin/pages" class="wp-btn">← All Pages</a>
+</div>
+
+<form action="/admin/pages/save" method="POST" id="pageForm">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <% if (isEdit) { %><input type="hidden" name="id" value="<%= page.id %>" /><% } %>
+
+  <div class="wp-editor-layout">
+    <div class="wp-postbox">
+      <div class="wp-postbox-body">
+        <div class="wp-form-field">
+          <label>Page Title *</label>
+          <input type="text" name="title" value="<%= page.title || '' %>" required class="wp-input" />
+        </div>
+        <div class="wp-form-field">
+          <label>Slug (e.g. about, privacy-policy, terms)</label>
+          <input type="text" name="slug" value="<%= page.slug || '' %>" class="wp-input" />
+        </div>
+        <div class="wp-form-field">
+          <label>Page Content</label>
+          <div id="quillPageEditor" style="height:340px;background:#fff;"><%- page.content || '' %></div>
+          <textarea name="content" id="hiddenPageContent" style="display:none;"><%- page.content || '' %></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="wp-postbox">
+        <div class="wp-postbox-header"><span>Publish & SEO</span></div>
+        <div class="wp-postbox-body">
+          <div class="wp-form-field">
+            <label>Status</label>
+            <select name="status" class="wp-select">
+              <option value="published" <%= page.status === 'published' ? 'selected' : '' %>>Published</option>
+              <option value="draft" <%= page.status === 'draft' ? 'selected' : '' %>>Draft</option>
+            </select>
+          </div>
+          <div class="wp-form-field">
+            <label>Meta Title</label>
+            <input type="text" name="meta_title" value="<%= page.meta_title || '' %>" class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label>Meta Description</label>
+            <textarea name="meta_description" class="wp-textarea" rows="3"><%= page.meta_description || '' %></textarea>
+          </div>
+          <button type="submit" class="wp-btn wp-btn-primary" style="width:100%;">Save Page</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const hidden = document.getElementById('hiddenPageContent');
+    const editorEl = document.getElementById('quillPageEditor');
+    if (window.Quill && editorEl) {
+      const quill = new Quill('#quillPageEditor', {
+        theme: 'snow',
+        modules: { toolbar: [[{ header: [1, 2, 3, false] }], ['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], [{ direction: 'rtl' }], ['link', 'clean']] }
+      });
+      document.getElementById('pageForm').addEventListener('submit', function () {
+        hidden.value = quill.root.innerHTML;
+      });
+    } else if (editorEl) {
+      hidden.style.display = 'block';
+      editorEl.style.display = 'none';
+    }
+  });
+</script>
+<%- include('./partials/admin-footer') %>

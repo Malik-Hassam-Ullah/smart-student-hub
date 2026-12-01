@@ -1,0 +1,211 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1><%= isEdit ? 'Edit Quiz' : 'Create New Quiz' %></h1>
+  <a href="/admin/quizzes" class="wp-btn">← All Quizzes</a>
+  <% if (isEdit && quiz.slug) { %>
+    <a href="/quiz/<%= quiz.slug %>" target="_blank" class="wp-btn">Preview Quiz</a>
+    <a href="/admin/quizzes/<%= quiz.id %>/attempts" class="wp-btn">View Attempts</a>
+  <% } %>
+</div>
+
+<form action="/admin/quizzes/save" method="POST" id="quizAdminForm">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <% if (isEdit) { %><input type="hidden" name="id" value="<%= quiz.id %>" /><% } %>
+  <input type="hidden" name="questions_json" id="questionsJsonInput" value="[]" />
+
+  <div class="wp-editor-layout">
+    <div>
+      <div class="wp-postbox">
+        <div class="wp-postbox-header"><span>Quiz Details</span></div>
+        <div class="wp-postbox-body">
+          <div class="wp-form-field">
+            <label for="qz_title">Quiz Title *</label>
+            <input id="qz_title" type="text" name="title" value="<%= quiz.title || '' %>" required class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label for="qz_slug">Slug (optional)</label>
+            <input id="qz_slug" type="text" name="slug" value="<%= quiz.slug || '' %>" class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label for="qz_desc">Description</label>
+            <textarea id="qz_desc" name="description" class="wp-textarea"><%= quiz.description || '' %></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="wp-postbox">
+        <div class="wp-postbox-header">
+          <span>Questions Editor (<span id="qCountLabel"><%= questions.length %></span>)</span>
+          <button type="button" id="addQuestionBtn" class="wp-btn wp-btn-primary">+ Add Question</button>
+        </div>
+        <div class="wp-postbox-body" id="questionsContainer"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="wp-postbox">
+        <div class="wp-postbox-header"><span>Settings & Publish</span></div>
+        <div class="wp-postbox-body">
+          <div class="wp-form-field">
+            <label>Status</label>
+            <select name="status" class="wp-select">
+              <option value="published" <%= quiz.status === 'published' ? 'selected' : '' %>>Published</option>
+              <option value="draft" <%= quiz.status === 'draft' ? 'selected' : '' %>>Draft</option>
+              <option value="trash" <%= quiz.status === 'trash' ? 'selected' : '' %>>Trash</option>
+            </select>
+          </div>
+          <div class="wp-form-field">
+            <label>Course Code</label>
+            <input type="text" name="course_code" value="<%= quiz.course_code || '' %>" class="wp-input" placeholder="e.g. 8601" />
+          </div>
+          <div class="wp-form-field">
+            <label>Program</label>
+            <select name="program_id" class="wp-select">
+              <option value="">All Programs</option>
+              <% programs.forEach(function(p) { %>
+                <option value="<%= p.id %>" <%= quiz.program_id === p.id ? 'selected' : '' %>><%= p.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="wp-form-field">
+            <label>Time Limit (minutes, 0 = untimed)</label>
+            <input type="number" name="time_limit_min" value="<%= quiz.time_limit_min || 0 %>" min="0" class="wp-input" />
+          </div>
+          <div class="wp-form-field">
+            <label>Pass Percentage (%)</label>
+            <input type="number" name="pass_percent" value="<%= quiz.pass_percent || 50 %>" min="1" max="100" class="wp-input" />
+          </div>
+          <button type="submit" class="wp-btn wp-btn-primary" style="width:100%;"><%= isEdit ? 'Save Quiz & Questions' : 'Create Quiz' %></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<% if (isEdit) { %>
+  <div class="wp-postbox">
+    <div class="wp-postbox-header"><span>Bulk Import Questions (CSV or Pasted Lines)</span></div>
+    <div class="wp-postbox-body">
+      <form action="/admin/quizzes/<%= quiz.id %>/import-questions" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="wp-form-field">
+          <label>CSV File (headers: <code>question,option_a,option_b,option_c,option_d,correct,explanation</code>)</label>
+          <input type="file" name="csv_file" accept=".csv,text/csv" class="wp-input" />
+        </div>
+        <div class="wp-form-field">
+          <label>Or Paste Lines (<code>question | optA | optB | optC | optD | correct(a/b/c/d) | explanation</code>)</label>
+          <textarea name="pasted_questions" class="wp-textarea" rows="5"></textarea>
+        </div>
+        <button type="submit" class="wp-btn">Append Imported Questions</button>
+      </form>
+    </div>
+  </div>
+<% } %>
+
+<script>
+  (function () {
+    let questions = <%- JSON.stringify((questions || []).map((q) => ({
+      question: q.question || '',
+      option_a: q.option_a || '',
+      option_b: q.option_b || '',
+      option_c: q.option_c || '',
+      option_d: q.option_d || '',
+      correct: q.correct || 'a',
+      explanation: q.explanation || '',
+    }))) %>;
+
+    const container = document.getElementById('questionsContainer');
+    const countLabel = document.getElementById('qCountLabel');
+
+    function esc(v) {
+      return String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      countLabel.textContent = String(questions.length);
+      if (questions.length === 0) {
+        container.innerHTML = '<p style="color:#50575e;">No questions yet. Click "+ Add Question" to add MCQs.</p>';
+        return;
+      }
+      container.innerHTML = questions.map((q, i) => `
+        <div class="wp-postbox" style="margin-bottom:12px;" data-idx="${i}">
+          <div class="wp-postbox-header" style="background:#f6f7f7;">
+            <span>Question #${i + 1}</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="wp-btn js-up" data-i="${i}">↑</button>
+              <button type="button" class="wp-btn js-down" data-i="${i}">↓</button>
+              <button type="button" class="wp-btn wp-btn-danger js-del" data-i="${i}">Remove</button>
+            </div>
+          </div>
+          <div class="wp-postbox-body">
+            <div class="wp-form-field">
+              <label>Question Text *</label>
+              <input type="text" class="wp-input q-field" data-i="${i}" data-k="question" value="${esc(q.question)}" required />
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+              <div class="wp-form-field"><label>Option A *</label><input type="text" class="wp-input q-field" data-i="${i}" data-k="option_a" value="${esc(q.option_a)}" required /></div>
+              <div class="wp-form-field"><label>Option B *</label><input type="text" class="wp-input q-field" data-i="${i}" data-k="option_b" value="${esc(q.option_b)}" required /></div>
+              <div class="wp-form-field"><label>Option C</label><input type="text" class="wp-input q-field" data-i="${i}" data-k="option_c" value="${esc(q.option_c)}" /></div>
+              <div class="wp-form-field"><label>Option D</label><input type="text" class="wp-input q-field" data-i="${i}" data-k="option_d" value="${esc(q.option_d)}" /></div>
+            </div>
+            <div style="display:grid;grid-template-columns:160px 1fr;gap:10px;">
+              <div class="wp-form-field">
+                <label>Correct Option</label>
+                <select class="wp-select q-field" data-i="${i}" data-k="correct">
+                  <option value="a" ${q.correct === 'a' ? 'selected' : ''}>Option A</option>
+                  <option value="b" ${q.correct === 'b' ? 'selected' : ''}>Option B</option>
+                  <option value="c" ${q.correct === 'c' ? 'selected' : ''}>Option C</option>
+                  <option value="d" ${q.correct === 'd' ? 'selected' : ''}>Option D</option>
+                </select>
+              </div>
+              <div class="wp-form-field">
+                <label>Explanation (shown after submission)</label>
+                <input type="text" class="wp-input q-field" data-i="${i}" data-k="explanation" value="${esc(q.explanation)}" />
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    container.addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.classList.contains('q-field')) {
+        questions[Number(t.dataset.i)][t.dataset.k] = t.value;
+      }
+    });
+    container.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.classList.contains('q-field')) {
+        questions[Number(t.dataset.i)][t.dataset.k] = t.value;
+      }
+    });
+    container.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const i = Number(btn.dataset.i);
+      if (btn.classList.contains('js-del')) {
+        questions.splice(i, 1);
+        render();
+      } else if (btn.classList.contains('js-up') && i > 0) {
+        [questions[i - 1], questions[i]] = [questions[i], questions[i - 1]];
+        render();
+      } else if (btn.classList.contains('js-down') && i < questions.length - 1) {
+        [questions[i + 1], questions[i]] = [questions[i], questions[i + 1]];
+        render();
+      }
+    });
+
+    document.getElementById('addQuestionBtn').addEventListener('click', () => {
+      questions.push({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct: 'a', explanation: '' });
+      render();
+    });
+
+    document.getElementById('quizAdminForm').addEventListener('submit', () => {
+      document.getElementById('questionsJsonInput').value = JSON.stringify(questions);
+    });
+
+    render();
+  })();
+</script>
+<%- include('./partials/admin-footer') %>
