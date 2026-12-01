@@ -65,7 +65,7 @@ router.get('/resources', async (req, res, next) => {
     const data = await resourceService.listResources({
       category: req.query.category || '',
       program_id: req.query.program_id || '',
-      course_code: req.query.course_code || '',
+      course_code: req.query.course_code || req.query.code || '',
       semester: req.query.semester || '',
       q: req.query.q || '',
       sort: req.query.sort || 'newest',
