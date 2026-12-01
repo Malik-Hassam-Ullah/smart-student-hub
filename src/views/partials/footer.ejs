@@ -3,7 +3,13 @@
   <div class="container">
     <div class="footer-grid">
       <div>
-        <h3 style="margin-top:0;color:#fff;"><%= siteSettings?.general?.site_name || 'Study Hub' %></h3>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+          <img src="<%= siteSettings?.appearance?.logo_url || '/img/logo-mark.svg' %>" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %>" style="width:46px;height:46px;object-fit:contain;" />
+          <div>
+            <h3 style="margin:0;color:#fff;font-size:1.3rem;font-weight:800;"><%= siteSettings?.general?.site_name || 'Study Hub' %></h3>
+            <span style="font-size:0.75rem;color:#fbbf24;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Free Study Portal</span>
+          </div>
+        </div>
         <p style="max-width:420px;color:#94a3b8;"><%= siteSettings?.general?.footer_text || '' %></p>
         <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
           <% if (siteSettings?.general?.social_facebook) { %><a href="<%= siteSettings.general.social_facebook %>" target="_blank" rel="noopener">Facebook</a><% } %>

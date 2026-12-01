@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Study Hub Emblem">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="55%" stop-color="#0f3478"/>
+      <stop offset="100%" stop-color="#0a7c73"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="pageLeft" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="pageRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#ccfbf1"/>
+    </linearGradient>
+    <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#061433" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Heavy Shield -->
+  <path d="M64 6 L114 22 V62 C114 93 92 114 64 122 C36 114 14 93 14 62 V22 Z"
+        fill="url(#shieldGrad)" stroke="url(#goldGrad)" stroke-width="4.5" filter="url(#dropShadow)"/>
+
+  <!-- Inner Subtle Crest Ring -->
+  <path d="M64 14 L106 27.5 V61 C106 87 87.5 105.5 64 113 C40.5 105.5 22 87 22 61 V27.5 Z"
+        fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+
+  <!-- Top Spark / Star of Knowledge -->
+  <path d="M64 20 L67.2 27.5 L75 30.5 L67.2 33.5 L64 41 L60.8 33.5 L53 30.5 L60.8 27.5 Z"
+        fill="url(#goldGrad)"/>
+
+  <!-- Graduation Mortarboard Cap -->
+  <g transform="translate(0, 3)">
+    <polygon points="64,34 98,46 64,58 30,46" fill="#0f172a" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M46 52 V61 C46 65 82 65 82 61 V52 L64 58 Z" fill="#1e293b" stroke="url(#goldGrad)" stroke-width="1.6"/>
+    <!-- Tassel -->
+    <path d="M92 48 V64" stroke="url(#goldGrad)" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="92" cy="66" r="3.4" fill="#fbbf24"/>
+  </g>
+
+  <!-- Heavy Open Book -->
+  <g transform="translate(0, 4)">
+    <!-- Book Cover Base -->
+    <path d="M27 72 C39 67 54 68 64 74 C74 68 89 67 101 72 V96 C89 91 74 92 64 98 C54 92 39 91 27 96 Z"
+          fill="#0d9488" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+    <!-- Left Page -->
+    <path d="M31 68 C42 64 54 65 64 72 V94 C54 88 42 87 31 91 Z"
+          fill="url(#pageLeft)"/>
+    <!-- Right Page -->
+    <path d="M97 68 C86 64 74 65 64 72 V94 C74 88 86 87 97 91 Z"
+          fill="url(#pageRight)"/>
+    <!-- Spine Line -->
+    <line x1="64" y1="72" x2="64" y2="95" stroke="#1d4ed8" stroke-width="2"/>
+    <!-- Page Text Lines -->
+    <line x1="37" y1="75" x2="57" y2="78" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"/>
+    <line x1="37" y1="81" x2="57" y2="84" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"/>
+    <line x1="71" y1="78" x2="91" y2="75" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+    <line x1="71" y1="84" x2="91" y2="81" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

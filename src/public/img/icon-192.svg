@@ -1,10 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f52ba"/>
-      <stop offset="100%" stop-color="#0d9488"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="55%" stop-color="#0f3478"/>
+      <stop offset="100%" stop-color="#0a7c73"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
     </linearGradient>
   </defs>
-  <rect width="192" height="192" rx="38" fill="url(#g)"/>
-  <text x="96" y="114" font-family="Arial, sans-serif" font-size="72" font-weight="bold" fill="#ffffff" text-anchor="middle">SH</text>
+  <rect width="192" height="192" rx="40" fill="url(#bg)"/>
+  <rect x="10" y="10" width="172" height="172" rx="32" fill="none" stroke="url(#gold)" stroke-width="4" opacity="0.85"/>
+  <path d="M96 28 L101 40 L113 45 L101 50 L96 62 L91 50 L79 45 L91 40 Z" fill="url(#gold)"/>
+  <polygon points="96,54 148,72 96,90 44,72" fill="#0f172a" stroke="url(#gold)" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M68 81 V94 C68 100 124 100 124 94 V81 L96 90 Z" fill="#1e293b" stroke="url(#gold)" stroke-width="2.4"/>
+  <path d="M140 75 V99" stroke="url(#gold)" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="140" cy="102" r="5" fill="#fbbf24"/>
+  <path d="M40 112 C58 104 80 106 96 116 C112 106 134 104 152 112 V148 C134 140 112 142 96 151 C80 142 58 140 40 148 Z" fill="#0d9488" stroke="#fff" stroke-width="2"/>
+  <path d="M46 106 C63 100 81 102 96 112 V145 C81 136 63 134 46 140 Z" fill="#ffffff"/>
+  <path d="M146 106 C129 100 111 102 96 112 V145 C111 136 129 134 146 140 Z" fill="#f0fdfa"/>
+  <line x1="96" y1="112" x2="96" y2="147" stroke="#1d4ed8" stroke-width="3"/>
 </svg>

@@ -3,11 +3,14 @@
   <div class="container header-inner">
     <a class="brand" href="/">
       <% if (siteSettings?.appearance?.logo_url) { %>
-        <img src="<%= siteSettings.appearance.logo_url %>" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %>" />
+        <img src="<%= siteSettings.appearance.logo_url %>" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %>" class="brand-custom-img" />
       <% } else { %>
-        <span class="brand-badge">SH</span>
+        <img src="/img/logo-mark.svg" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %> Crest" class="brand-emblem" width="44" height="44" />
       <% } %>
-      <span><%= siteSettings?.general?.site_name || 'Study Hub' %></span>
+      <span class="brand-text">
+        <span class="brand-name"><%= siteSettings?.general?.site_name || 'Study Hub' %></span>
+        <span class="brand-sub">Pakistan Education Portal</span>
+      </span>
     </a>
 
     <nav class="main-nav" aria-label="Main navigation">
