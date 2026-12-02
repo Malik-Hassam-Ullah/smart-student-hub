@@ -39,6 +39,23 @@
           <div id="sectionsList" style="display:grid;gap:8px;"></div>
         </div>
 
+        <hr style="border:0;border-top:1px solid #dcdcde;margin:16px 0;" />
+        <div class="wp-form-field">
+          <label><input type="checkbox" name="ad_slots_enabled" <%= settings.appearance.ad_slots?.enabled ? 'checked' : '' %> /> Enable Clean Banner / Ad Slots</label>
+        </div>
+        <div class="wp-form-field">
+          <label>Header Banner HTML (below announcement bar)</label>
+          <textarea name="header_banner_html" class="wp-textarea" rows="2"><%= settings.appearance.ad_slots?.header_banner_html || '' %></textarea>
+        </div>
+        <div class="wp-form-field">
+          <label>Resource Sidebar Banner HTML</label>
+          <textarea name="sidebar_banner_html" class="wp-textarea" rows="2"><%= settings.appearance.ad_slots?.sidebar_banner_html || '' %></textarea>
+        </div>
+        <div class="wp-form-field">
+          <label>Download Countdown Page Banner HTML</label>
+          <textarea name="download_banner_html" class="wp-textarea" rows="2"><%= settings.appearance.ad_slots?.download_banner_html || '' %></textarea>
+        </div>
+
         <button type="submit" class="wp-btn wp-btn-primary">Save Appearance</button>
       </form>
     </div>

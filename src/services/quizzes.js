@@ -368,6 +368,33 @@ async function getQuizStats(quizId) {
   };
 }
 
+/**
+ * Checks a single question server-side for Flashcard study mode (never leaks answers upfront).
+ */
+async function checkSingleQuestion({ quizId, questionId, selected = '' }) {
+  const admin = getSupabaseAdmin();
+  const { data: q, error } = await admin
+    .from('questions')
+    .select('id, quiz_id, correct, explanation, option_a, option_b, option_c, option_d')
+    .eq('id', questionId)
+    .eq('quiz_id', quizId)
+    .maybeSingle();
+  if (error || !q) {
+    const err = new Error('Question not found.');
+    err.status = 404;
+    throw err;
+  }
+  const cleanSel = String(selected || '').toLowerCase().trim();
+  return {
+    question_id: q.id,
+    selected: cleanSel,
+    correct: q.correct,
+    correct_text: q[`option_${q.correct}`] || '',
+    is_correct: cleanSel === q.correct,
+    explanation: q.explanation || '',
+  };
+}
+
 module.exports = {
   listQuizzes,
   getQuizBySlug,
@@ -375,6 +402,7 @@ module.exports = {
   getQuestionsForAttempt,
   getQuestionsForAdmin,
   gradeAndSaveAttempt,
+  checkSingleQuestion,
   getLeaderboard,
   getUserAttempts,
   createQuiz,

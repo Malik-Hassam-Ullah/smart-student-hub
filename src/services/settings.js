@@ -34,6 +34,12 @@ const DEFAULT_SETTINGS = {
     accent_color: '#0d9488',
     logo_url: '',
     favicon_url: '',
+    ad_slots: {
+      enabled: false,
+      header_banner_html: '',
+      sidebar_banner_html: '',
+      download_banner_html: '',
+    },
     homepage_sections: [
       { id: 'hero', label: 'Hero Search', enabled: true },
       { id: 'categories', label: 'What We Offer', enabled: true },

@@ -1,0 +1,56 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>Student Missing Resource Requests</h1>
+  <a href="/requests" target="_blank" class="wp-btn">View Public Board</a>
+</div>
+
+<div class="wp-tablenav">
+  <form method="GET" action="/admin/requests" class="wp-tablenav-group">
+    <select name="status" class="wp-select" style="width:auto;">
+      <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>All Status</option>
+      <option value="open" <%= filters.status === 'open' ? 'selected' : '' %>>Open</option>
+      <option value="fulfilled" <%= filters.status === 'fulfilled' ? 'selected' : '' %>>Fulfilled</option>
+      <option value="closed" <%= filters.status === 'closed' ? 'selected' : '' %>>Closed</option>
+    </select>
+    <input type="text" name="q" value="<%= filters.q %>" class="wp-input" placeholder="Search code or title..." style="width:220px;" />
+    <button type="submit" class="wp-btn">Filter</button>
+  </form>
+  <span><%= listing.total %> request(s)</span>
+</div>
+
+<div class="wp-table-wrap">
+  <table class="wp-list-table">
+    <thead><tr><th>Upvotes</th><th>Code</th><th>Request Title & Notes</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      <% if (listing.items.length === 0) { %>
+        <tr><td colspan="6">No requests found.</td></tr>
+      <% } %>
+      <% listing.items.forEach(function(rq) { %>
+        <tr>
+          <td><strong>▲ <%= rq.upvotes %></strong></td>
+          <td><code><%= rq.course_code %></code></td>
+          <td><strong><%= rq.title %></strong><% if (rq.notes) { %><br/><small><%= rq.notes %></small><% } %></td>
+          <td><%= rq.category %></td>
+          <td><strong><%= rq.status %></strong></td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            <form action="/admin/requests/<%= rq.id %>/status" method="POST" style="margin:0;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <input type="hidden" name="status" value="fulfilled" />
+              <button type="submit" class="wp-btn wp-btn-primary">Mark Fulfilled</button>
+            </form>
+            <form action="/admin/requests/<%= rq.id %>/status" method="POST" style="margin:0;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <input type="hidden" name="status" value="closed" />
+              <button type="submit" class="wp-btn">Close</button>
+            </form>
+            <form action="/admin/requests/<%= rq.id %>/delete" method="POST" style="margin:0;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <button type="submit" class="wp-btn wp-btn-danger" data-confirm="Delete request?">Delete</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/admin-footer') %>

@@ -10,12 +10,20 @@
     <% if (!q) { %>
       <div class="empty-state">Enter a course code (e.g. <strong>8601</strong>), assignment title, quiz name, or blog topic above.</div>
     <% } else { %>
+      <% const totalHits = results.resources.length + results.quizzes.length + results.posts.length; %>
       <p style="color:var(--text-muted);margin-bottom:20px;">
         Showing matches for <strong>"<%= q %>"</strong> —
         <%= results.resources.length %> resource(s),
         <%= results.quizzes.length %> quiz(zes),
         <%= results.posts.length %> blog post(s)
       </p>
+
+      <% if (totalHits === 0) { %>
+        <div class="empty-state" style="margin-bottom:24px;">
+          <p style="font-size:1.05rem;margin:0 0 12px;">No material found yet for <strong>"<%= q %>"</strong>.</p>
+          <a href="/requests?code=<%= encodeURIComponent(q) %>" class="btn btn-primary">🙋 Request "<%= q %>" in 1 Click</a>
+        </div>
+      <% } %>
 
       <h2 style="margin:20px 0 12px;">Resources</h2>
       <% if (results.resources.length === 0) { %>
@@ -25,7 +33,8 @@
           <% results.resources.forEach(function(r) { %>
             <article class="card">
               <div class="card-meta">
-                <% if (r.course_code) { %><span class="badge"><%= r.course_code %></span><% } %>
+                <% if (r.course_code) { %><a href="/course/<%= encodeURIComponent(r.course_code) %>" class="badge"><%= r.course_code %></a><% } %>
+                <% if (r.format) { %><span class="badge"><%= r.format %></span><% } %>
                 <% if (r.semester) { %><span class="badge badge-accent"><%= r.semester %></span><% } %>
               </div>
               <h3 class="card-title"><a href="/resource/<%= r.slug %>"><%= r.title %></a></h3>

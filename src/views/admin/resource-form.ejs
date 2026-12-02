@@ -92,6 +92,30 @@
             <label for="r_level">Level</label>
             <input id="r_level" type="text" name="level" value="<%= resource.level || '' %>" class="wp-input" placeholder="e.g. Bachelor / Master" />
           </div>
+          <div class="wp-form-field">
+            <label for="r_format">File Format</label>
+            <select id="r_format" name="format" class="wp-select">
+              <% ['PDF', 'MS Word (DOCX)', 'Handwritten', 'Slides', 'Video', 'Other'].forEach(function(fmt) { %>
+                <option value="<%= fmt %>" <%= (resource.format || 'PDF') === fmt ? 'selected' : '' %>><%= fmt %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="wp-form-field">
+            <label for="r_assign">Assignment / Part Label</label>
+            <input id="r_assign" type="text" name="assignment_no" value="<%= resource.assignment_no || '' %>" class="wp-input" placeholder="e.g. Assignment 1, Full Book" />
+          </div>
+          <div class="wp-form-field">
+            <label for="r_medium">Medium</label>
+            <select id="r_medium" name="medium" class="wp-select">
+              <% ['English', 'Urdu', 'Both'].forEach(function(m) { %>
+                <option value="<%= m %>" <%= (resource.medium || 'English') === m ? 'selected' : '' %>><%= m %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="wp-form-field">
+            <label for="r_size">File Size Label (optional)</label>
+            <input id="r_size" type="text" name="file_size_label" value="<%= resource.file_size_label || '' %>" class="wp-input" placeholder="e.g. 2.4 MB" />
+          </div>
           <button type="submit" class="wp-btn wp-btn-primary" style="width:100%;"><%= isEdit ? 'Update Resource' : 'Publish Resource' %></button>
         </div>
       </div>

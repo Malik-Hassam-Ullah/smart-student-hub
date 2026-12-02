@@ -1,0 +1,101 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container">
+    <nav class="breadcrumb"><a href="/">Home</a> / <span>Marks & CGPA Calculator</span></nav>
+
+    <h1 class="section-title" style="margin-bottom:6px;">🧮 Course Marks & CGPA Calculator</h1>
+    <p class="section-sub" style="margin-bottom:22px;">Estimate your final weighted score (30% Assignments + 70% Final Exam) and multi-course semester GPA.</p>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.25rem;">1. Course Weighted Percentage (30% / 70%)</h2>
+        <div class="form-group">
+          <label for="m_assign1">Assignment 1 Marks (out of 100)</label>
+          <input id="m_assign1" type="number" min="0" max="100" value="80" />
+        </div>
+        <div class="form-group">
+          <label for="m_assign2">Assignment 2 Marks (out of 100)</label>
+          <input id="m_assign2" type="number" min="0" max="100" value="85" />
+        </div>
+        <div class="form-group">
+          <label for="m_exam">Final Exam Marks (out of 100)</label>
+          <input id="m_exam" type="number" min="0" max="100" value="65" />
+        </div>
+        <div id="weightedResult" class="alert alert-info" style="margin-bottom:0;font-size:1.05rem;"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.25rem;">2. Semester GPA / CGPA Estimator</h2>
+        <div id="gpaRows" style="display:grid;gap:8px;margin-bottom:12px;"></div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;">
+          <button type="button" id="addCourseGpaBtn" class="btn btn-sm btn-outline">+ Add Course</button>
+        </div>
+        <div id="gpaResult" class="alert alert-success" style="margin-bottom:0;font-size:1.1rem;"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  (function () {
+    function calcWeighted() {
+      const a1 = Number(document.getElementById('m_assign1').value || 0);
+      const a2 = Number(document.getElementById('m_assign2').value || 0);
+      const ex = Number(document.getElementById('m_exam').value || 0);
+      const assignAvg = (a1 + a2) / 2;
+      const weighted = (assignAvg * 0.30) + (ex * 0.70);
+      const passedExam = ex >= 40;
+      const passedTotal = weighted >= 40;
+      const box = document.getElementById('weightedResult');
+      box.innerHTML = `Assignment Avg: <strong>${assignAvg.toFixed(1)}%</strong> • Weighted Total: <strong>${weighted.toFixed(2)}%</strong><br/>Status: <strong>${passedExam && passedTotal ? '✅ PASS' : '❌ FAIL (Need 40+ in exam & overall)'}</strong>`;
+    }
+    ['m_assign1', 'm_assign2', 'm_exam'].forEach((id) => document.getElementById(id).addEventListener('input', calcWeighted));
+    calcWeighted();
+
+    const courses = [
+      { code: '8601', credits: 3, marks: 75 },
+      { code: '8602', credits: 3, marks: 72 },
+      { code: '8603', credits: 3, marks: 68 },
+    ];
+    function marksToGp(m) {
+      if (m >= 80) return 4.0;
+      if (m >= 75) return 3.7;
+      if (m >= 70) return 3.4;
+      if (m >= 65) return 3.0;
+      if (m >= 60) return 2.5;
+      if (m >= 55) return 2.0;
+      if (m >= 50) return 1.5;
+      if (m >= 40) return 1.0;
+      return 0.0;
+    }
+    function renderGpa() {
+      const wrap = document.getElementById('gpaRows');
+      wrap.innerHTML = courses.map((c, i) => `
+        <div style="display:grid;grid-template-columns:1fr 90px 90px;gap:8px;">
+          <input type="text" placeholder="Course" value="${c.code}" data-i="${i}" data-k="code" class="gpa-in" />
+          <input type="number" min="1" max="6" value="${c.credits}" data-i="${i}" data-k="credits" class="gpa-in" title="Credit Hours" />
+          <input type="number" min="0" max="100" value="${c.marks}" data-i="${i}" data-k="marks" class="gpa-in" title="Marks %" />
+        </div>
+      `).join('');
+      let totalPts = 0, totalCr = 0;
+      courses.forEach((c) => {
+        const cr = Math.max(0, Number(c.credits || 0));
+        totalCr += cr;
+        totalPts += cr * marksToGp(Number(c.marks || 0));
+      });
+      const gpa = totalCr > 0 ? (totalPts / totalCr).toFixed(2) : '0.00';
+      document.getElementById('gpaResult').innerHTML = `Estimated Semester GPA: <strong>${gpa} / 4.00</strong> (Total Credits: ${totalCr})`;
+    }
+    document.getElementById('gpaRows').addEventListener('input', (e) => {
+      if (e.target.classList.contains('gpa-in')) {
+        courses[Number(e.target.dataset.i)][e.target.dataset.k] = e.target.value;
+        renderGpa();
+      }
+    });
+    document.getElementById('addCourseGpaBtn').addEventListener('click', () => {
+      courses.push({ code: 'Course ' + (courses.length + 1), credits: 3, marks: 70 });
+      renderGpa();
+    });
+    renderGpa();
+  })();
+</script>
+<%- include('../partials/footer') %>

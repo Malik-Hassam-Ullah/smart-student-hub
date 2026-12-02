@@ -1,0 +1,86 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container">
+    <nav class="breadcrumb no-print"><a href="/">Home</a> / <span>Assignment Cover Page Generator</span></nav>
+
+    <div class="no-print section-header">
+      <div>
+        <h1 class="section-title">🖨️ Assignment Cover Page Generator</h1>
+        <p class="section-sub">Fill in your student details and print or save a clean, official A4 assignment title page (Part / Purt) as PDF.</p>
+      </div>
+      <button type="button" id="printCoverBtn" class="btn btn-primary">🖨️ Print / Save PDF</button>
+    </div>
+
+    <div class="detail-layout">
+      <div class="card no-print">
+        <h3 style="margin-top:0;">Enter Details</h3>
+        <div class="form-group"><label>University / Institution</label><input type="text" id="cp_uni" value="Allama Iqbal Open University (AIOU), Islamabad" /></div>
+        <div class="form-group"><label>Student Name</label><input type="text" id="cp_name" placeholder="e.g. Muhammad Ali" /></div>
+        <div class="form-group"><label>Student ID / Roll No</label><input type="text" id="cp_id" placeholder="e.g. 0000123456" /></div>
+        <div class="form-group"><label>Program</label><input type="text" id="cp_prog" placeholder="e.g. B.Ed (1.5 Years)" /></div>
+        <div class="form-group"><label>Course Code</label><input type="text" id="cp_code" placeholder="e.g. 8601" /></div>
+        <div class="form-group"><label>Course Title</label><input type="text" id="cp_title" placeholder="e.g. General Methods of Teaching" /></div>
+        <div class="form-group"><label>Assignment No</label><input type="text" id="cp_num" value="Assignment No. 1" /></div>
+        <div class="form-group"><label>Semester</label><input type="text" id="cp_sem" value="Autumn 2025" /></div>
+        <div class="form-group"><label>Tutor Name & Address</label><textarea id="cp_tutor" rows="2" placeholder="Tutor Name, Study Center / Address"></textarea></div>
+      </div>
+
+      <!-- Live A4 Printable Preview -->
+      <div class="card print-only-sheet" id="coverSheet" style="border:3px double #0f52ba;padding:36px;min-height:620px;background:#fff;color:#0f172a;">
+        <div style="text-align:center;border-bottom:2px solid #0f52ba;padding-bottom:18px;margin-bottom:26px;">
+          <div style="font-size:1.35rem;font-weight:800;color:#0f52ba;text-transform:uppercase;" id="pv_uni">Allama Iqbal Open University (AIOU), Islamabad</div>
+          <div style="font-size:1.1rem;font-weight:700;margin-top:6px;" id="pv_num">Assignment No. 1</div>
+          <div style="font-size:0.95rem;color:#475569;margin-top:4px;" id="pv_sem">Semester: Autumn 2025</div>
+        </div>
+
+        <table class="data-table" style="font-size:1.05rem;">
+          <tbody>
+            <tr><th style="width:38%;background:#f1f5f9;">Student Name</th><td id="pv_name">—</td></tr>
+            <tr><th style="background:#f1f5f9;">Student ID / Roll No</th><td id="pv_id">—</td></tr>
+            <tr><th style="background:#f1f5f9;">Program</th><td id="pv_prog">—</td></tr>
+            <tr><th style="background:#f1f5f9;">Course Code</th><td id="pv_code">—</td></tr>
+            <tr><th style="background:#f1f5f9;">Course Title</th><td id="pv_title">—</td></tr>
+            <tr><th style="background:#f1f5f9;">Tutor Name & Address</th><td id="pv_tutor" style="white-space:pre-line;">—</td></tr>
+            <tr><th style="background:#f1f5f9;">Submission Date</th><td><%= new Date().toLocaleDateString('en-PK') %></td></tr>
+          </tbody>
+        </table>
+
+        <div style="margin-top:54px;display:flex;justify-content:space-between;font-size:0.95rem;color:#475569;">
+          <span>Student Signature: ___________________</span>
+          <span>Tutor Signature: ___________________</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  (function () {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('code')) document.getElementById('cp_code').value = params.get('code');
+
+    const map = [
+      ['cp_uni', 'pv_uni', 'Allama Iqbal Open University'],
+      ['cp_name', 'pv_name', '—'],
+      ['cp_id', 'pv_id', '—'],
+      ['cp_prog', 'pv_prog', '—'],
+      ['cp_code', 'pv_code', '—'],
+      ['cp_title', 'pv_title', '—'],
+      ['cp_num', 'pv_num', 'Assignment No. 1'],
+      ['cp_sem', 'pv_sem', 'Autumn 2025'],
+      ['cp_tutor', 'pv_tutor', '—'],
+    ];
+
+    function sync() {
+      map.forEach(([inId, outId, fallback]) => {
+        const val = document.getElementById(inId)?.value?.trim();
+        const out = document.getElementById(outId);
+        if (out) out.textContent = val ? (inId === 'cp_sem' ? 'Semester: ' + val : val) : fallback;
+      });
+    }
+    map.forEach(([inId]) => document.getElementById(inId)?.addEventListener('input', sync));
+    sync();
+
+    document.getElementById('printCoverBtn')?.addEventListener('click', () => window.print());
+  })();
+</script>
+<%- include('../partials/footer') %>

@@ -1,4 +1,5 @@
 const { getSupabaseAdmin } = require('../config/supabase');
+const upgradesService = require('./upgrades');
 
 async function getAdminDashboardStats() {
   const admin = getSupabaseAdmin();
@@ -14,6 +15,8 @@ async function getAdminDashboardStats() {
     recentUploads,
     recentActivity,
     dailyMetrics,
+    missingSearches,
+    openRequestsRes,
   ] = await Promise.all([
     admin.from('resources').select('id', { count: 'exact', head: true }).neq('status', 'trash'),
     admin.from('quizzes').select('id', { count: 'exact', head: true }).neq('status', 'trash'),
@@ -25,6 +28,8 @@ async function getAdminDashboardStats() {
     admin.from('resources').select('id, title, slug, category, course_code, status, downloads, created_at').order('created_at', { ascending: false }).limit(6),
     admin.from('activity_log').select('id, action, entity, entity_id, details, created_at, actor:profiles(full_name)').order('created_at', { ascending: false }).limit(10),
     admin.from('daily_metrics').select('day, views, downloads').order('day', { ascending: true }).limit(30),
+    upgradesService.getTopMissingSearches(10),
+    admin.from('resource_requests').select('id', { count: 'exact', head: true }).eq('status', 'open'),
   ]);
 
   const totalDownloads = (allResourceTotals.data || []).reduce((sum, r) => sum + Number(r.downloads || 0), 0);
@@ -56,9 +61,11 @@ async function getAdminDashboardStats() {
       views: totalViews,
       pendingComments: pendingCommentsCount.count || 0,
       unreadMessages: unreadMessagesCount.count || 0,
+      openRequests: openRequestsRes?.count || 0,
     },
     recentUploads: recentUploads.data || [],
     recentActivity: recentActivity.data || [],
+    missingSearches: missingSearches || [],
     chart30Days,
   };
 }

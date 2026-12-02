@@ -1,8 +1,12 @@
 <%- include('../partials/header') %>
 <section class="section">
-  <div class="container" style="max-width:660px;">
+  <div class="container" style="max-width:680px;">
+    <% if (siteSettings?.appearance?.ad_slots?.enabled && siteSettings?.appearance?.ad_slots?.download_banner_html) { %>
+      <div style="margin-bottom:16px;"><%- siteSettings.appearance.ad_slots.download_banner_html %></div>
+    <% } %>
+
     <div class="card" style="text-align:center;padding:34px 24px;">
-      <span class="badge" style="margin:0 auto 10px;"><%= resource.course_code || 'Download' %></span>
+      <span class="badge" style="margin:0 auto 10px;"><%= resource.course_code || 'Download' %> • <%= resource.format || 'PDF' %></span>
       <h1 style="margin:0 0 8px;font-size:1.6rem;"><%= resource.title %></h1>
       <p style="color:var(--text-muted);margin:0 0 20px;">Your download is being prepared securely.</p>
 

@@ -25,10 +25,38 @@
         <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
         <button type="submit" class="wp-btn">Clear App Cache</button>
       </form>
+      <form action="/admin/tools/check-links" method="POST" style="margin:0;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button type="submit" class="wp-btn">Run Broken Link Checker</button>
+      </form>
       <a href="/sitemap.xml" target="_blank" class="wp-btn">View sitemap.xml</a>
     </div>
   </div>
 </div>
+
+<% if (Array.isArray(linkCheckResults)) { %>
+  <div class="wp-postbox">
+    <div class="wp-postbox-header"><span>🔗 Link Health Check Results (<%= linkCheckResults.length %> checked)</span></div>
+    <div class="wp-postbox-body" style="padding:0;">
+      <table class="wp-list-table">
+        <thead><tr><th>Resource</th><th>URL</th><th>Status</th><th>Result</th></tr></thead>
+        <tbody>
+          <% if (linkCheckResults.length === 0) { %>
+            <tr><td colspan="4">No external HTTP links found to check.</td></tr>
+          <% } %>
+          <% linkCheckResults.forEach(function(item) { %>
+            <tr>
+              <td><a href="/admin/resources/<%= item.id %>/edit"><%= item.title %></a></td>
+              <td style="max-width:300px;word-break:break-all;"><%= item.url %></td>
+              <td><%= item.status || '—' %></td>
+              <td><strong style="color:<%= item.ok ? '#00a32a' : '#d63638' %>;"><%= item.ok ? '✅ ' : '❌ ' %><%= item.note %></strong></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% } %>
 
 <div class="wp-postbox">
   <div class="wp-postbox-header"><span>Admin Activity Log (Latest 50)</span></div>

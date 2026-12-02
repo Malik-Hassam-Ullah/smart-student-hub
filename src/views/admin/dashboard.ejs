@@ -13,6 +13,7 @@
   <div class="stat-card"><div class="stat-num"><%= stats.counts.downloads %></div><div class="stat-label">Total Downloads</div></div>
   <div class="stat-card" style="border-left-color:#d63638;"><div class="stat-num"><%= stats.counts.pendingComments %></div><div class="stat-label">Pending Comments</div></div>
   <div class="stat-card" style="border-left-color:#dba617;"><div class="stat-num"><%= stats.counts.unreadMessages %></div><div class="stat-label">Unread Messages</div></div>
+  <div class="stat-card" style="border-left-color:#0d9488;"><div class="stat-num"><%= stats.counts.openRequests || 0 %></div><div class="stat-label">Open Requests</div></div>
 </div>
 
 <div class="wp-postbox">
@@ -94,6 +95,30 @@
           </div>
           <button type="submit" class="wp-btn wp-btn-primary">Save Draft</button>
         </form>
+      </div>
+    </div>
+
+    <div class="wp-postbox">
+      <div class="wp-postbox-header">
+        <span>🔍 Top Missing Searches (0 Results)</span>
+        <a href="/admin/requests">Requests</a>
+      </div>
+      <div class="wp-postbox-body" style="padding:0;">
+        <table class="wp-list-table">
+          <thead><tr><th>Searched Term</th><th>Count</th><th>Action</th></tr></thead>
+          <tbody>
+            <% if (!stats.missingSearches || stats.missingSearches.length === 0) { %>
+              <tr><td colspan="3">No 0-result searches recorded yet.</td></tr>
+            <% } %>
+            <% (stats.missingSearches || []).forEach(function(ms) { %>
+              <tr>
+                <td><strong><%= ms.query %></strong></td>
+                <td><%= ms.count %></td>
+                <td><a href="/admin/resources/new" class="wp-btn">Upload</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>

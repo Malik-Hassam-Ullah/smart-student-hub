@@ -1,7 +1,11 @@
 <%- include('../partials/header') %>
 <section class="section">
   <div class="container">
-    <nav class="breadcrumb"><a href="/">Home</a> / <a href="/quizzes">Quizzes</a> / <span><%= quiz.title %></span></nav>
+    <nav class="breadcrumb no-print">
+      <a href="/">Home</a> / <a href="/quizzes">Quizzes</a> /
+      <% if (quiz.course_code) { %><a href="/course/<%= encodeURIComponent(quiz.course_code) %>">Course <%= quiz.course_code %></a> /<% } %>
+      <span><%= quiz.title %></span>
+    </nav>
 
     <div class="detail-layout">
       <div>
@@ -9,7 +13,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
             <div>
               <div class="card-meta" style="margin-bottom:6px;">
-                <% if (quiz.course_code) { %><span class="badge"><%= quiz.course_code %></span><% } %>
+                <% if (quiz.course_code) { %><a href="/course/<%= encodeURIComponent(quiz.course_code) %>" class="badge"><%= quiz.course_code %></a><% } %>
                 <% if (quiz.program?.name) { %><span class="badge badge-accent"><%= quiz.program.name %></span><% } %>
                 <span><%= questions.length %> Questions</span>
                 <span>Pass: <%= quiz.pass_percent || 50 %>%</span>
@@ -17,16 +21,34 @@
               <h1 style="margin:0;font-size:1.6rem;"><%= quiz.title %></h1>
             </div>
             <% if (quiz.time_limit_min > 0) { %>
-              <div class="quiz-timer" id="quizTimer" data-minutes="<%= quiz.time_limit_min %>">
+              <div class="quiz-timer no-print" id="quizTimer" data-minutes="<%= quiz.time_limit_min %>">
                 ⏱️ <span id="timerDisplay"><%= String(quiz.time_limit_min).padStart(2, '0') %>:00</span>
               </div>
             <% } %>
           </div>
+
           <% if (quiz.description) { %>
             <div class="rich-content" style="color:var(--text-muted);margin-top:8px;"><%- quiz.description %></div>
           <% } %>
+
+          <% if (questions.length > 0) { %>
+            <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+              <button type="button" id="modeExamBtn" class="btn btn-sm btn-primary">📝 Exam Mode</button>
+              <button type="button" id="modeFlashBtn" class="btn btn-sm btn-outline">⚡ Flashcard Study Mode</button>
+              <button type="button" class="btn btn-sm btn-outline" data-bookmark-id="<%= quiz.id %>" data-bookmark-type="quiz">
+                <%= typeof bookmarked !== 'undefined' && bookmarked ? '★ Saved in Study Folder' : '☆ Save to Study Folder' %>
+              </button>
+              <a
+                class="btn btn-sm btn-whatsapp"
+                href="https://wa.me/?text=<%= encodeURIComponent(`📝 Practice ${quiz.title}${quiz.course_code ? ' (' + quiz.course_code + ')' : ''} on Study Hub:\n${canonicalUrl}`) %>"
+                target="_blank"
+                rel="noopener noreferrer"
+              >💬 Share on WhatsApp</a>
+            </div>
+          <% } %>
+
           <% if (!currentUser) { %>
-            <div class="alert alert-info" style="margin-top:10px;margin-bottom:0;">
+            <div class="alert alert-info no-print" style="margin-top:10px;margin-bottom:0;">
               Playing as <strong>Guest</strong>: you can attempt and review answers, or <a href="/login?next=<%= encodeURIComponent(currentUrl) %>">log in</a> to save your score on the leaderboard.
             </div>
           <% } %>
@@ -35,6 +57,7 @@
         <% if (questions.length === 0) { %>
           <div class="empty-state">This quiz does not have any questions yet.</div>
         <% } else { %>
+          <!-- Exam Mode Form -->
           <form id="quizForm" action="/quiz/<%= quiz.slug %>/submit" method="POST" data-quiz-id="<%= quiz.id %>">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
             <input type="hidden" name="time_taken_sec" id="timeTakenInput" value="0" />
@@ -66,14 +89,30 @@
             </div>
           </form>
 
+          <!-- Flashcard Study Mode Container (checks 1 question on server per click, zero upfront leaks) -->
+          <div id="flashcardContainer" class="flashcard-box no-print" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <strong id="fcCounter" style="color:var(--primary);">Card 1 of <%= questions.length %></strong>
+              <span class="badge">Self-Check Mode</span>
+            </div>
+            <p id="fcQuestion" style="font-size:1.15rem;font-weight:700;margin:0 0 14px;"></p>
+            <div id="fcOptions" style="display:grid;gap:8px;margin-bottom:14px;"></div>
+            <div id="fcFeedback" style="display:none;padding:12px;border-radius:10px;background:var(--surface-alt);margin-bottom:14px;"></div>
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="fcPrevBtn" class="btn btn-outline">← Previous</button>
+              <button type="button" id="fcCheckBtn" class="btn btn-accent">Flip / Check Answer</button>
+              <button type="button" id="fcNextBtn" class="btn btn-primary">Next →</button>
+            </div>
+          </div>
+
           <!-- Result container populated after server-side grading -->
-          <div id="quizResultBox" style="display:none;margin-top:24px;"></div>
+          <div id="quizResultBox" class="print-only-sheet" style="display:none;margin-top:24px;"></div>
         <% } %>
       </div>
 
-      <aside style="display:grid;gap:18px;position:sticky;top:84px;">
+      <aside class="no-print" style="display:grid;gap:18px;position:sticky;top:84px;">
         <% if (questions.length > 0) { %>
-          <div class="card">
+          <div class="card" id="navCard">
             <h3 style="margin:0 0 10px;">Question Navigator</h3>
             <div class="quiz-nav-grid" id="quizNavGrid">
               <% questions.forEach(function(q, idx) { %>
@@ -113,6 +152,95 @@
     if (!form) return;
     const quizId = form.getAttribute('data-quiz-id');
     const startedAt = Date.now();
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    // Safe sanitized question data (no correct/explanation fields exist here)
+    const clientQuestions = <%- JSON.stringify((questions || []).map((q) => ({
+      id: q.id,
+      question: q.question,
+      option_a: q.option_a,
+      option_b: q.option_b,
+      option_c: q.option_c || '',
+      option_d: q.option_d || '',
+    }))) %>;
+
+    function escapeText(str) {
+      const div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+
+    // Mode Switching (Exam vs Flashcard)
+    const modeExamBtn = document.getElementById('modeExamBtn');
+    const modeFlashBtn = document.getElementById('modeFlashBtn');
+    const flashBox = document.getElementById('flashcardContainer');
+    const navCard = document.getElementById('navCard');
+
+    if (modeExamBtn && modeFlashBtn && flashBox) {
+      modeExamBtn.addEventListener('click', () => {
+        modeExamBtn.className = 'btn btn-sm btn-primary';
+        modeFlashBtn.className = 'btn btn-sm btn-outline';
+        form.style.display = 'block';
+        flashBox.style.display = 'none';
+        if (navCard) navCard.style.display = 'block';
+      });
+      modeFlashBtn.addEventListener('click', () => {
+        modeFlashBtn.className = 'btn btn-sm btn-primary';
+        modeExamBtn.className = 'btn btn-sm btn-outline';
+        form.style.display = 'none';
+        flashBox.style.display = 'block';
+        if (navCard) navCard.style.display = 'none';
+        renderFlashcard();
+      });
+    }
+
+    // Flashcard Engine
+    let fcIndex = 0;
+    function renderFlashcard() {
+      const q = clientQuestions[fcIndex];
+      if (!q) return;
+      document.getElementById('fcCounter').textContent = `Card ${fcIndex + 1} of ${clientQuestions.length}`;
+      document.getElementById('fcQuestion').textContent = q.question;
+      const fb = document.getElementById('fcFeedback');
+      fb.style.display = 'none';
+      fb.innerHTML = '';
+
+      const optsHtml = ['a', 'b', 'c', 'd']
+        .filter((k) => q['option_' + k])
+        .map((k) => `
+          <label class="option-label">
+            <input type="radio" name="fc_choice" value="${k}" />
+            <span><strong>${k.toUpperCase()}.</strong> ${escapeText(q['option_' + k])}</span>
+          </label>
+        `).join('');
+      document.getElementById('fcOptions').innerHTML = optsHtml;
+    }
+
+    document.getElementById('fcPrevBtn')?.addEventListener('click', () => {
+      if (fcIndex > 0) { fcIndex -= 1; renderFlashcard(); }
+    });
+    document.getElementById('fcNextBtn')?.addEventListener('click', () => {
+      if (fcIndex < clientQuestions.length - 1) { fcIndex += 1; renderFlashcard(); }
+    });
+    document.getElementById('fcCheckBtn')?.addEventListener('click', async () => {
+      const q = clientQuestions[fcIndex];
+      const chosen = document.querySelector('input[name="fc_choice"]:checked')?.value || '';
+      const res = await fetch(`/api/quizzes/${quizId}/check-question`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+        body: JSON.stringify({ question_id: q.id, selected: chosen }),
+      });
+      const json = await res.json();
+      if (!json.ok) return window.showToast(json.error || 'Could not check answer.');
+      const d = json.data;
+      const fb = document.getElementById('fcFeedback');
+      fb.style.display = 'block';
+      fb.style.borderLeft = `4px solid ${d.is_correct ? '#16a34a' : '#dc2626'}`;
+      fb.innerHTML = `
+        <strong>${d.is_correct ? '✅ Correct!' : '💡 Correct Answer:'} ${d.correct.toUpperCase()} — ${escapeText(d.correct_text)}</strong>
+        ${d.explanation ? `<p style="margin:6px 0 0;color:var(--text-muted);">${escapeText(d.explanation)}</p>` : ''}
+      `;
+    });
 
     // Navigator jump & answered highlight
     document.querySelectorAll('.q-nav-btn').forEach((btn) => {
@@ -148,12 +276,6 @@
       }, 1000);
     }
 
-    function escapeText(str) {
-      const div = document.createElement('div');
-      div.textContent = str == null ? '' : String(str);
-      return div.innerHTML;
-    }
-
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (timerHandle) clearInterval(timerHandle);
@@ -173,14 +295,10 @@
         submitBtn.textContent = 'Grading on server...';
       }
 
-      const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
       try {
         const res = await fetch(`/api/quizzes/${quizId}/submit`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': csrf,
-          },
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
           body: JSON.stringify({ answers, time_taken_sec: elapsedSec }),
         });
         const json = await res.json();
@@ -198,18 +316,20 @@
         const statusBadge = r.passed
           ? '<span class="badge badge-success" style="font-size:1rem;padding:6px 14px;">PASSED</span>'
           : '<span class="badge badge-danger" style="font-size:1rem;padding:6px 14px;">FAILED</span>';
+        const wrongIds = r.review.filter((it) => !it.is_correct).map((it) => it.question_id);
 
         let html = `
           <div class="card" style="margin-bottom:18px;text-align:center;">
             <div>${statusBadge}</div>
             <h2 style="margin:10px 0 6px;font-size:2rem;">${r.score} / ${r.total} (${r.percentage}%)</h2>
             <p style="color:var(--text-muted);margin:0;">${r.saved ? 'Attempt saved to your student profile.' : 'Guest attempt (not saved). Log in to save scores.'}</p>
-            <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;">
-              <a href="/quiz/${escapeText(r.quiz.slug)}" class="btn btn-primary">Retry Quiz</a>
-              <a href="/quizzes" class="btn btn-outline">Browse More Quizzes</a>
+            <div class="no-print" style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <a href="/quiz/${escapeText(r.quiz.slug)}" class="btn btn-primary">Retry Full Quiz</a>
+              ${wrongIds.length > 0 ? `<button type="button" id="retryWrongBtn" class="btn btn-accent">🔁 Retry ${wrongIds.length} Wrong Question(s)</button>` : ''}
+              <button type="button" id="printSheetBtn" class="btn btn-outline">🖨️ Print Revision Sheet</button>
             </div>
           </div>
-          <h3 style="margin:0 0 12px;">Answer Review</h3>
+          <h3 style="margin:0 0 12px;">Answer Review (${escapeText(r.quiz.title)})</h3>
           <div style="display:grid;gap:12px;">
         `;
 
@@ -225,6 +345,23 @@
         });
         html += '</div>';
         box.innerHTML = html;
+
+        document.getElementById('printSheetBtn')?.addEventListener('click', () => window.print());
+        document.getElementById('retryWrongBtn')?.addEventListener('click', () => {
+          box.style.display = 'none';
+          form.style.display = 'block';
+          form.querySelectorAll('.question-card').forEach((card) => {
+            const qid = card.getAttribute('data-qid');
+            if (!wrongIds.includes(qid)) {
+              card.style.display = 'none';
+            } else {
+              card.style.display = 'flex';
+              card.querySelectorAll('input[type="radio"]').forEach((rb) => { rb.checked = false; });
+            }
+          });
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Re-Submit Wrong Questions'; }
+        });
+
         box.scrollIntoView({ behavior: 'smooth' });
       } catch {
         window.showToast('Network error submitting quiz.');

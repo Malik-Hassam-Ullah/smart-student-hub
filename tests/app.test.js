@@ -410,4 +410,98 @@ describe('Study Hub End-to-End Test Suite', () => {
       await new Promise((resolve) => server.close(resolve));
     }
   });
+
+  test('12. Competitive Upgrades: Autocomplete, Course Hub, Program Hub, Tools, Bookmarks, Requests, Announcements & Flashcards', async () => {
+    // 1. Live Autocomplete API
+    const ac = await guestAgent.get('/api/autocomplete?q=8601');
+    expect(ac.status).toBe(200);
+    expect(ac.body.data.codes).toContain('8601');
+
+    // 2. Unified Course Code Hub & Program Hub
+    const courseHub = await guestAgent.get('/course/8601');
+    expect(courseHub.status).toBe(200);
+    expect(courseHub.text).toContain('Course Code 8601');
+    expect(courseHub.text).toContain('application/ld+json');
+
+    const progHub = await guestAgent.get('/program/bed');
+    expect(progHub.status).toBe(200);
+    expect(progHub.text).toContain('B.Ed');
+
+    // 3. Student Super-Tools (Cover Page Generator & GPA Calculator)
+    const cp = await guestAgent.get('/tools/cover-page');
+    expect(cp.status).toBe(200);
+    expect(cp.text).toContain('Assignment Cover Page Generator');
+
+    const gpa = await guestAgent.get('/tools/gpa-calculator');
+    expect(gpa.status).toBe(200);
+    expect(gpa.text).toContain('Marks & CGPA Calculator');
+
+    // 4. Flashcard single-question check (without leaking answers upfront)
+    const quiz = mock.db.quizzes.find((q) => q.course_code === '8601');
+    const qRow = mock.db.questions.find((q) => q.quiz_id === quiz.id);
+    const stCsrf = await getCsrf(studentAgent);
+    const fcCheck = await studentAgent
+      .post(`/api/quizzes/${quiz.id}/check-question`)
+      .set('X-CSRF-Token', stCsrf)
+      .send({ question_id: qRow.id, selected: 'b' });
+    expect(fcCheck.status).toBe(200);
+    expect(fcCheck.body.data.is_correct).toBe(true);
+    expect(fcCheck.body.data.explanation).toContain('2+2 equals 4');
+
+    // 5. Bookmarks / My Study Folder
+    const resItem = mock.db.resources.find((r) => r.slug === '8602-assessment-key-book-pdf');
+    const bmToggle = await studentAgent
+      .post('/api/bookmarks/toggle')
+      .set('X-CSRF-Token', stCsrf)
+      .send({ item_type: 'resource', item_id: resItem.id });
+    expect(bmToggle.status).toBe(200);
+    expect(bmToggle.body.data.bookmarked).toBe(true);
+
+    const profilePage = await studentAgent.get('/profile');
+    expect(profilePage.text).toContain('My Study Folder');
+    expect(profilePage.text).toContain('8602 Assessment Key Book PDF');
+
+    // 6. Missing Resource Request & Upvote + Admin management
+    const guestCsrf = await getCsrf(guestAgent);
+    const reqCreate = await guestAgent
+      .post('/api/requests')
+      .set('X-CSRF-Token', guestCsrf)
+      .send({
+        course_code: '8605',
+        title: '8605 Educational Leadership Assignment 1',
+        category: 'solved-assignments',
+      });
+    expect(reqCreate.status).toBe(201);
+    const reqId = reqCreate.body.data.id;
+
+    const reqUp = await guestAgent
+      .post(`/api/requests/${reqId}/upvote`)
+      .set('X-CSRF-Token', guestCsrf);
+    expect(reqUp.status).toBe(200);
+    expect(reqUp.body.data.upvotes).toBe(2);
+
+    // 7. Admin Announcements & Requests + Missing Search Log
+    await guestAgent.get('/search?q=nonexistent9999code');
+    const admCsrf = await getCsrf(adminAgent);
+    const annSave = await adminAgent
+      .post('/admin/announcements/save')
+      .set('X-CSRF-Token', admCsrf)
+      .send({
+        title: 'Autumn 2025 Workshops Active Now',
+        badge_text: 'Urgent',
+        variant: 'urgent',
+        link_url: '/quizzes',
+        is_active: 'on',
+      });
+    expect(annSave.status).toBe(302);
+
+    const homeAfterAnn = await guestAgent.get('/');
+    expect(homeAfterAnn.text).toContain('Autumn 2025 Workshops Active Now');
+
+    const adminAnn = await adminAgent.get('/admin/announcements');
+    expect(adminAnn.status).toBe(200);
+    const adminReq = await adminAgent.get('/admin/requests');
+    expect(adminReq.status).toBe(200);
+    expect(adminReq.text).toContain('8605 Educational Leadership Assignment 1');
+  });
 });

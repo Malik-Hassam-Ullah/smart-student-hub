@@ -15,6 +15,7 @@ const mediaService = require('../../services/media');
 const settingsService = require('../../services/settings');
 const seoService = require('../../services/seo');
 const dashboardService = require('../../services/dashboard');
+const upgradesService = require('../../services/upgrades');
 const cache = require('../../utils/cache');
 const { sanitizePlainText, sanitizeRichHtml } = require('../../utils/sanitize');
 
@@ -179,6 +180,10 @@ router.post(
         course_code: req.body.course_code,
         semester: req.body.semester,
         level: req.body.level,
+        format: req.body.format || 'PDF',
+        assignment_no: req.body.assignment_no || '',
+        medium: req.body.medium || 'English',
+        file_size_label: req.body.file_size_label || '',
         description: req.body.description,
         file_url: fileUrl,
         file_path: filePath,
@@ -992,6 +997,12 @@ router.post(
           logo_url: logoUrl,
           favicon_url: faviconUrl,
           homepage_sections: homepageSections,
+          ad_slots: {
+            enabled: req.body.ad_slots_enabled === 'on' || req.body.ad_slots_enabled === 'true',
+            header_banner_html: req.body.header_banner_html || '',
+            sidebar_banner_html: req.body.sidebar_banner_html || '',
+            download_banner_html: req.body.download_banner_html || '',
+          },
         },
         req.user.id
       );
@@ -1095,7 +1106,7 @@ router.post('/settings/save', requireAdmin, verifyCsrf, async (req, res, next) =
 });
 
 // ============================================================
-// 12. TOOLS (CSV Export, ZIP Backup, Sitemap, Cache, Activity Log)
+// 12. TOOLS (CSV Export, ZIP Backup, Sitemap, Cache, Link Checker, Activity Log)
 // ============================================================
 router.get('/tools', async (req, res, next) => {
   try {
@@ -1110,7 +1121,98 @@ router.get('/tools', async (req, res, next) => {
       title: 'Tools & Activity Log — Admin',
       activeNav: 'tools',
       logs: logs || [],
+      linkCheckResults: null,
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/tools/check-links', verifyCsrf, async (req, res, next) => {
+  try {
+    const admin = getSupabaseAdmin();
+    const [{ data: logs }, linkCheckResults] = await Promise.all([
+      admin.from('activity_log').select('*, actor:profiles(full_name, email)').order('created_at', { ascending: false }).limit(50),
+      upgradesService.checkBrokenResourceLinks(30),
+    ]);
+    await settingsService.logActivity({ userId: req.user.id, action: 'check_links', entity: 'tools', details: { checked: linkCheckResults.length } });
+    res.render('admin/tools', {
+      title: 'Tools & Link Health — Admin',
+      activeNav: 'tools',
+      logs: logs || [],
+      linkCheckResults,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ============================================================
+// 13. ANNOUNCEMENTS & RESOURCE REQUESTS
+// ============================================================
+router.get('/announcements', async (req, res, next) => {
+  try {
+    const announcements = await upgradesService.listAllAnnouncements();
+    res.render('admin/announcements', {
+      title: 'Announcements — Admin',
+      activeNav: 'announcements',
+      announcements,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/announcements/save', verifyCsrf, async (req, res, next) => {
+  try {
+    await upgradesService.saveAnnouncement(req.body.id || null, req.body, req.user.id);
+    return noticeRedirect(res, '/admin/announcements', 'Announcement saved.');
+  } catch (err) {
+    return errorRedirect(res, '/admin/announcements', err.message);
+  }
+});
+
+router.post('/announcements/:id/delete', verifyCsrf, async (req, res, next) => {
+  try {
+    await upgradesService.deleteAnnouncement(req.params.id, req.user.id);
+    return noticeRedirect(res, '/admin/announcements', 'Announcement deleted.');
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/requests', async (req, res, next) => {
+  try {
+    const listing = await upgradesService.listRequests({
+      status: req.query.status || 'all',
+      q: req.query.q || '',
+      page: Math.max(1, Number(req.query.page) || 1),
+      limit: 30,
+    });
+    res.render('admin/requests', {
+      title: 'Student Resource Requests — Admin',
+      activeNav: 'requests',
+      listing,
+      filters: { status: req.query.status || 'all', q: req.query.q || '' },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/requests/:id/status', verifyCsrf, async (req, res, next) => {
+  try {
+    await upgradesService.updateRequestStatus(req.params.id, req.body.status, req.user.id);
+    return noticeRedirect(res, '/admin/requests', 'Request status updated.');
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/requests/:id/delete', verifyCsrf, async (req, res, next) => {
+  try {
+    await upgradesService.deleteRequest(req.params.id, req.user.id);
+    return noticeRedirect(res, '/admin/requests', 'Request deleted.');
   } catch (err) {
     next(err);
   }

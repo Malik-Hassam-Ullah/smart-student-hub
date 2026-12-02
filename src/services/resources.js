@@ -9,6 +9,8 @@ async function listResources({
   program_id = '',
   course_code = '',
   semester = '',
+  format = '',
+  medium = '',
   q = '',
   sort = 'newest',
   status = 'published',
@@ -43,6 +45,12 @@ async function listResources({
   }
   if (semester) {
     query = query.ilike('semester', `%${semester.trim()}%`);
+  }
+  if (format) {
+    query = query.eq('format', format);
+  }
+  if (medium) {
+    query = query.eq('medium', medium);
   }
   if (q && q.trim()) {
     const term = q.trim().replace(/[,%()]/g, ' ');
@@ -143,6 +151,10 @@ async function createResource(payload, userId = null) {
     course_code: sanitizePlainText(payload.course_code || '').toUpperCase(),
     semester: sanitizePlainText(payload.semester || ''),
     level: sanitizePlainText(payload.level || ''),
+    format: sanitizePlainText(payload.format || 'PDF') || 'PDF',
+    assignment_no: sanitizePlainText(payload.assignment_no || ''),
+    medium: ['English', 'Urdu', 'Both'].includes(payload.medium) ? payload.medium : 'English',
+    file_size_label: sanitizePlainText(payload.file_size_label || ''),
     description: sanitizeRichHtml(payload.description || ''),
     file_url: (payload.file_url || '').trim(),
     file_path: (payload.file_path || '').trim(),
@@ -181,6 +193,10 @@ async function updateResource(id, payload, userId = null) {
     course_code: payload.course_code !== undefined ? sanitizePlainText(payload.course_code).toUpperCase() : existing.course_code,
     semester: payload.semester !== undefined ? sanitizePlainText(payload.semester) : existing.semester,
     level: payload.level !== undefined ? sanitizePlainText(payload.level) : existing.level,
+    format: payload.format !== undefined ? (sanitizePlainText(payload.format) || 'PDF') : (existing.format || 'PDF'),
+    assignment_no: payload.assignment_no !== undefined ? sanitizePlainText(payload.assignment_no) : (existing.assignment_no || ''),
+    medium: payload.medium && ['English', 'Urdu', 'Both'].includes(payload.medium) ? payload.medium : (existing.medium || 'English'),
+    file_size_label: payload.file_size_label !== undefined ? sanitizePlainText(payload.file_size_label) : (existing.file_size_label || ''),
     description: payload.description !== undefined ? sanitizeRichHtml(payload.description) : existing.description,
     file_url: payload.file_url !== undefined ? payload.file_url.trim() : existing.file_url,
     file_path: payload.file_path !== undefined ? payload.file_path.trim() : existing.file_path,
@@ -245,6 +261,10 @@ async function bulkImportResources(rows, userId = null) {
         course_code: r.course_code || '',
         semester: r.semester || '',
         level: r.level || '',
+        format: r.format || 'PDF',
+        assignment_no: r.assignment_no || '',
+        medium: r.medium || 'English',
+        file_size_label: r.file_size_label || '',
         program_id: r.program_id || null,
         description: r.description || '',
         file_url: r.file_url || '',
@@ -297,6 +317,69 @@ async function getDistinctSemesters() {
   return Array.from(set).sort();
 }
 
+async function getTrendingCourseCodes(limit = 8) {
+  const cached = cache.get(`trending:codes:${limit}`);
+  if (cached) return cached;
+  try {
+    const admin = getSupabaseAdmin();
+    const { data } = await admin
+      .from('resources')
+      .select('course_code, downloads, views')
+      .eq('status', 'published')
+      .neq('course_code', '')
+      .order('views', { ascending: false })
+      .limit(100);
+
+    const scoreMap = new Map();
+    for (const r of data || []) {
+      const code = String(r.course_code || '').trim().toUpperCase();
+      if (!code) continue;
+      scoreMap.set(code, (scoreMap.get(code) || 0) + Number(r.views || 0) + Number(r.downloads || 0) * 2 + 1);
+    }
+    const list = Array.from(scoreMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit)
+      .map(([code]) => code);
+    return cache.set(`trending:codes:${limit}`, list, 60_000);
+  } catch {
+    return [];
+  }
+}
+
+async function getCourseHubData(code) {
+  const cleanCode = sanitizePlainText(code || '').toUpperCase();
+  const admin = getSupabaseAdmin();
+  const [{ data: resources }, { data: quizzes }] = await Promise.all([
+    admin
+      .from('resources')
+      .select('*, program:programs(id, name, slug, level)')
+      .eq('status', 'published')
+      .ilike('course_code', cleanCode)
+      .order('downloads', { ascending: false })
+      .limit(100),
+    admin
+      .from('quizzes')
+      .select('*, program:programs(id, name, slug)')
+      .eq('status', 'published')
+      .ilike('course_code', cleanCode)
+      .order('created_at', { ascending: false })
+      .limit(20),
+  ]);
+
+  const grouped = {};
+  for (const r of resources || []) {
+    if (!grouped[r.category]) grouped[r.category] = [];
+    grouped[r.category].push(r);
+  }
+
+  return {
+    code: cleanCode,
+    resources: resources || [],
+    grouped,
+    quizzes: quizzes || [],
+  };
+}
+
 module.exports = {
   listResources,
   getResourceBySlug,
@@ -310,4 +393,6 @@ module.exports = {
   incrementView,
   incrementDownload,
   getDistinctSemesters,
+  getTrendingCourseCodes,
+  getCourseHubData,
 };

@@ -14,6 +14,7 @@ const postService = require('../../services/posts');
 const commentService = require('../../services/comments');
 const mediaService = require('../../services/media');
 const settingsService = require('../../services/settings');
+const upgradesService = require('../../services/upgrades');
 const { sanitizePlainText } = require('../../utils/sanitize');
 const { sendMailSafe } = require('../../utils/mailer');
 
@@ -67,6 +68,8 @@ router.get('/resources', async (req, res, next) => {
       program_id: req.query.program_id || '',
       course_code: req.query.course_code || req.query.code || '',
       semester: req.query.semester || '',
+      format: req.query.format || '',
+      medium: req.query.medium || '',
       q: req.query.q || '',
       sort: req.query.sort || 'newest',
       status: 'published',
@@ -160,6 +163,123 @@ router.get('/quizzes/:id/leaderboard', async (req, res, next) => {
   try {
     const rows = await quizService.getLeaderboard(req.params.id, 10);
     return ok(res, rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Flashcard single-question server check (never leaks answers upfront)
+router.post('/quizzes/:id/check-question', formSubmitLimiter, verifyCsrf, async (req, res, next) => {
+  try {
+    const questionId = String(req.body.question_id || '').trim();
+    const selected = String(req.body.selected || '').trim();
+    if (!questionId) return fail(res, 'question_id is required.', 400);
+    const result = await quizService.checkSingleQuestion({
+      quizId: req.params.id,
+      questionId,
+      selected,
+    });
+    return ok(res, result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Live Autocomplete Search
+router.get('/autocomplete', async (req, res, next) => {
+  try {
+    const data = await upgradesService.autocompleteSearch(req.query.q || '');
+    return ok(res, data);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Bookmarks / My Study Folder
+router.post('/bookmarks/toggle', requireAuth, verifyCsrf, async (req, res, next) => {
+  try {
+    const itemType = req.body.item_type === 'quiz' ? 'quiz' : 'resource';
+    const itemId = String(req.body.item_id || '').trim();
+    if (!itemId) return fail(res, 'item_id is required.', 400);
+    const result = await upgradesService.toggleBookmark({
+      userId: req.user.id,
+      itemType,
+      itemId,
+    });
+    return ok(res, result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/bookmarks/:id/progress', requireAuth, verifyCsrf, async (req, res, next) => {
+  try {
+    const result = await upgradesService.updateBookmarkProgress({
+      userId: req.user.id,
+      bookmarkId: req.params.id,
+      progressStatus: req.body.progress_status,
+    });
+    return ok(res, result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Resource Requests & Upvotes
+router.get('/requests', async (req, res, next) => {
+  try {
+    const data = await upgradesService.listRequests({
+      status: req.query.status || 'all',
+      q: req.query.q || '',
+      page: req.query.page || 1,
+    });
+    return ok(res, data);
+  } catch (err) {
+    next(err);
+  }
+});
+
+const requestSchema = z.object({
+  course_code: z.string().trim().min(2).max(30),
+  title: z.string().trim().min(3).max(180),
+  category: z.string().trim().min(2).max(60).default('solved-assignments'),
+  program_id: z.string().optional().default(''),
+  notes: z.string().trim().max(500).optional().default(''),
+  _website: z.string().optional(),
+});
+
+router.post('/requests', formSubmitLimiter, verifyCsrf, async (req, res, next) => {
+  try {
+    if (req.body._website) return fail(res, 'Spam detected.', 400);
+    const parsed = requestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.issues[0]?.message || 'Invalid request details.', 400);
+    }
+    const created = await upgradesService.createRequest({
+      ...parsed.data,
+      program_id: parsed.data.program_id || null,
+      userId: req.user?.id || null,
+    });
+    return ok(res, created, 201);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/requests/:id/upvote', formSubmitLimiter, verifyCsrf, async (req, res, next) => {
+  try {
+    const voterKey = req.user?.id ? `u:${req.user.id}` : `ip:${req.ip || 'anon'}`;
+    const upvotes = await upgradesService.upvoteRequest(req.params.id, voterKey);
+    return ok(res, { id: req.params.id, upvotes });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/announcements', async (req, res, next) => {
+  try {
+    const items = await upgradesService.listActiveAnnouncements();
+    return ok(res, items);
   } catch (err) {
     next(err);
   }

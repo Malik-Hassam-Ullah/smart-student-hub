@@ -1,0 +1,71 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container">
+    <nav class="breadcrumb"><a href="/">Home</a> / <span>Course Code <%= hub.code %></span></nav>
+
+    <div class="card" style="background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;margin-bottom:24px;padding:26px;">
+      <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;border:0;width:fit-content;">Unified Course Hub</span>
+      <h1 style="margin:6px 0;font-size:2rem;">Course Code <%= hub.code %> — Complete Study Material</h1>
+      <p style="margin:0;opacity:0.92;">All solved assignments, books, past papers, lesson plans, thesis guides, and workshop quizzes for code <strong><%= hub.code %></strong> in one place.</p>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+        <span class="hero-chip">📚 <%= hub.resources.length %> Resource(s)</span>
+        <span class="hero-chip">📝 <%= hub.quizzes.length %> Workshop Quiz(zes)</span>
+        <a href="/tools/cover-page?code=<%= encodeURIComponent(hub.code) %>" class="hero-chip">🖨️ Make <%= hub.code %> Cover Page</a>
+      </div>
+    </div>
+
+    <% if (hub.resources.length === 0 && hub.quizzes.length === 0) { %>
+      <div class="empty-state">
+        <p style="font-size:1.1rem;margin:0 0 12px;">No material uploaded yet for course code <strong><%= hub.code %></strong>.</p>
+        <a href="/requests?code=<%= encodeURIComponent(hub.code) %>" class="btn btn-primary">🙋 Request Course <%= hub.code %></a>
+      </div>
+    <% } else { %>
+      <% if (hub.quizzes.length > 0) { %>
+        <h2 class="section-title" style="margin-bottom:14px;">📝 Workshop Quizzes for <%= hub.code %></h2>
+        <div class="grid grid-3" style="margin-bottom:28px;">
+          <% hub.quizzes.forEach(function(qz) { %>
+            <article class="card">
+              <div class="card-meta"><span class="badge"><%= qz.course_code %></span><span>⏱️ <%= qz.time_limit_min || 0 %> min</span></div>
+              <h3 class="card-title"><a href="/quiz/<%= qz.slug %>"><%= qz.title %></a></h3>
+              <a href="/quiz/<%= qz.slug %>" class="btn btn-sm btn-accent" style="margin-top:auto;">Start Quiz / Flashcards →</a>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% Object.keys(hub.grouped).forEach(function(catSlug) {
+        const catObj = categoryMap[catSlug] || { name: catSlug, slug: catSlug };
+      %>
+        <h2 class="section-title" style="margin:24px 0 12px;"><%= catObj.name %></h2>
+        <div class="grid grid-3">
+          <% hub.grouped[catSlug].forEach(function(r) { %>
+            <article class="card">
+              <div class="card-meta">
+                <span class="badge"><%= r.format || 'PDF' %></span>
+                <% if (r.assignment_no) { %><span class="badge badge-accent"><%= r.assignment_no %></span><% } %>
+                <% if (r.semester) { %><span><%= r.semester %></span><% } %>
+              </div>
+              <h3 class="card-title"><a href="/resource/<%= r.slug %>"><%= r.title %></a></h3>
+              <div class="card-meta" style="margin-top:auto;">
+                <span>⬇️ <%= r.downloads || 0 %></span>
+                <span>🌐 <%= r.medium || 'English' %></span>
+              </div>
+              <a href="/resource/<%= r.slug %>" class="btn btn-sm btn-primary">View & Download</a>
+            </article>
+          <% }) %>
+        </div>
+      <% }) %>
+    <% } %>
+
+    <section class="card" style="margin-top:32px;">
+      <h2 style="margin:0 0 12px;font-size:1.3rem;">Frequently Asked Questions — <%= hub.code %></h2>
+      <% faqs.forEach(function(f) { %>
+        <div style="margin-bottom:12px;">
+          <strong><%= f.q %></strong>
+          <p style="margin:4px 0 0;color:var(--text-muted);"><%= f.a %></p>
+        </div>
+      <% }) %>
+    </section>
+  </div>
+</section>
+<%- include('../partials/footer') %>

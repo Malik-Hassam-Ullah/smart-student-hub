@@ -1,13 +1,43 @@
 <%- include('../partials/header') %>
 <section class="section">
   <div class="container">
-    <h1 class="section-title" style="margin-bottom:18px;">My Student Dashboard & Profile</h1>
+    <h1 class="section-title" style="margin-bottom:18px;">My Student Dashboard & Study Folder</h1>
 
     <% if (success) { %><div class="alert alert-success"><%= success %></div><% } %>
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
 
     <div class="detail-layout">
       <div style="display:grid;gap:20px;">
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:1.25rem;">📁 My Study Folder (<%= (bookmarks || []).length %> Saved)</h2>
+          <% if (!bookmarks || bookmarks.length === 0) { %>
+            <p style="color:var(--text-muted);margin:0;">Save assignments, books, or quizzes using the <strong>☆ Save to Study Folder</strong> button on any resource or quiz page.</p>
+          <% } else { %>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Item</th><th>Type / Code</th><th>Progress</th></tr></thead>
+                <tbody>
+                  <% bookmarks.forEach(function(b) { %>
+                    <tr>
+                      <td>
+                        <a href="<%= b.item_type === 'quiz' ? '/quiz/' + b.item.slug : '/resource/' + b.item.slug %>"><strong><%= b.item.title %></strong></a>
+                      </td>
+                      <td><span class="badge"><%= b.item_type === 'quiz' ? 'Quiz' : (b.item.format || 'Resource') %></span> <%= b.item.course_code || '' %></td>
+                      <td>
+                        <select class="js-bm-progress" data-bmid="<%= b.id %>" style="min-height:34px;padding:4px 8px;">
+                          <option value="todo" <%= b.progress_status === 'todo' ? 'selected' : '' %>>To Do</option>
+                          <option value="in_progress" <%= b.progress_status === 'in_progress' ? 'selected' : '' %>>In Progress</option>
+                          <option value="completed" <%= b.progress_status === 'completed' ? 'selected' : '' %>>Completed</option>
+                        </select>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+
         <div class="card">
           <h2 style="margin:0 0 12px;font-size:1.25rem;">🏆 Best Quiz Scores</h2>
           <% if (bestScores.length === 0) { %>
@@ -61,7 +91,7 @@
           <% if (currentUser.avatar_url) { %>
             <img src="<%= currentUser.avatar_url %>" alt="<%= currentUser.full_name %>" style="width:56px;height:56px;border-radius:999px;object-fit:cover;" />
           <% } else { %>
-            <div class="brand-badge" style="width:56px;height:56px;border-radius:999px;font-size:1.2rem;"><%= (currentUser.full_name || 'S')[0].toUpperCase() %></div>
+            <div class="brand-badge" style="width:56px;height:56px;border-radius:999px;font-size:1.2rem;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;"><%= (currentUser.full_name || 'S')[0].toUpperCase() %></div>
           <% } %>
           <div>
             <strong><%= currentUser.full_name %></strong>
@@ -91,4 +121,18 @@
     </div>
   </div>
 </section>
+<script>
+  document.querySelectorAll('.js-bm-progress').forEach((sel) => {
+    sel.addEventListener('change', async () => {
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+      const res = await fetch(`/api/bookmarks/${sel.dataset.bmid}/progress`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+        body: JSON.stringify({ progress_status: sel.value }),
+      });
+      const json = await res.json();
+      if (json.ok) window.showToast('Progress updated!');
+    });
+  });
+</script>
 <%- include('../partials/footer') %>

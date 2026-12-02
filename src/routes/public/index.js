@@ -14,6 +14,7 @@ const commentService = require('../../services/comments');
 const mediaService = require('../../services/media');
 const settingsService = require('../../services/settings');
 const seoService = require('../../services/seo');
+const upgradesService = require('../../services/upgrades');
 const { sanitizePlainText, extractYouTubeId } = require('../../utils/sanitize');
 const { sendMailSafe } = require('../../utils/mailer');
 const { hasUrduScript } = require('../../utils/i18n');
@@ -100,11 +101,15 @@ router.get('/offline', (req, res) => {
 // Home Page
 router.get('/', async (req, res, next) => {
   try {
-    const [latestResources, featuredQuizzes, latestPosts, recentComments] = await Promise.all([
+    const [latestResources, featuredQuizzes, latestPosts, recentComments, programs, announcements, trendingCodes, publicStats] = await Promise.all([
       resourceService.listResources({ status: 'published', page: 1, limit: 6 }).catch(() => ({ items: [] })),
       quizService.listQuizzes({ status: 'published', page: 1, limit: 4 }).catch(() => ({ items: [] })),
       postService.listPosts({ status: 'published', page: 1, limit: 3 }).catch(() => ({ items: [] })),
       commentService.listRecentApprovedComments(6).catch(() => []),
+      settingsService.getPrograms().catch(() => []),
+      upgradesService.listActiveAnnouncements().catch(() => []),
+      resourceService.getTrendingCourseCodes(8).catch(() => []),
+      upgradesService.getPublicPlatformStats().catch(() => ({ resources: 0, quizzes: 0, downloads: 0 })),
     ]);
 
     const settings = res.locals.siteSettings;
@@ -117,6 +122,10 @@ router.get('/', async (req, res, next) => {
       featuredQuizzes: featuredQuizzes.items || [],
       latestPosts: latestPosts.items || [],
       recentComments: recentComments || [],
+      programs: programs || [],
+      announcements: announcements || [],
+      trendingCodes: trendingCodes || [],
+      publicStats,
       flash: req.query.msg || '',
     });
   } catch (err) {
@@ -146,6 +155,8 @@ router.get('/resources/:category', async (req, res, next) => {
       program_id: req.query.program || '',
       course_code: req.query.code || '',
       semester: req.query.semester || '',
+      format: req.query.format || '',
+      medium: req.query.medium || '',
       q: req.query.q || '',
       sort: req.query.sort === 'downloads' ? 'downloads' : 'newest',
       page: Math.max(1, Number(req.query.page) || 1),
@@ -193,9 +204,10 @@ router.get('/resource/:slug', async (req, res, next) => {
       resourceService.incrementView(resource.id).catch(() => {});
     }
 
-    const [related, commentsData] = await Promise.all([
+    const [related, commentsData, bookmarked] = await Promise.all([
       resourceService.getRelatedResources(resource, 4),
       commentService.listComments({ parentType: 'resource', parentId: resource.id, status: 'approved', limit: 30 }),
+      req.user ? upgradesService.isBookmarked(req.user.id, 'resource', resource.id) : false,
     ]);
 
     const categoryInfo = RESOURCE_CATEGORY_MAP[resource.category] || { slug: resource.category, name: resource.category };
@@ -221,6 +233,7 @@ router.get('/resource/:slug', async (req, res, next) => {
       youtubeId,
       related,
       comments: commentsData.items || [],
+      bookmarked,
       isUrdu: hasUrduScript(resource.description) || hasUrduScript(resource.title),
       flash: req.query.msg || '',
     });
@@ -301,9 +314,10 @@ router.get('/quiz/:slug', async (req, res, next) => {
       return res.status(404).render('public/404', { title: 'Quiz Not Found' });
     }
 
-    const [questions, leaderboard] = await Promise.all([
+    const [questions, leaderboard, bookmarked] = await Promise.all([
       quizService.getQuestionsForAttempt(quiz.id),
       quizService.getLeaderboard(quiz.id, 10),
+      req.user ? upgradesService.isBookmarked(req.user.id, 'quiz', quiz.id) : false,
     ]);
 
     const settings = res.locals.siteSettings;
@@ -314,6 +328,7 @@ router.get('/quiz/:slug', async (req, res, next) => {
       quiz,
       questions,
       leaderboard,
+      bookmarked,
     });
   } catch (err) {
     next(err);
@@ -434,6 +449,8 @@ router.get('/search', async (req, res, next) => {
         quizzes: quizzes.items || [],
         posts: posts.items || [],
       };
+      const totalHits = results.resources.length + results.quizzes.length + results.posts.length;
+      upgradesService.logSearchQuery(q, totalHits).catch(() => {});
     }
 
     res.render('public/search', {
@@ -442,6 +459,132 @@ router.get('/search', async (req, res, next) => {
       canonicalUrl: canonicalOf(req),
       q,
       results,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Unified Course Code Hub (/course/:code)
+router.get('/course/:code', async (req, res, next) => {
+  try {
+    const hub = await resourceService.getCourseHubData(req.params.code);
+    const settings = res.locals.siteSettings;
+    const siteName = settings?.general?.site_name || 'Study Hub';
+    const faqs = [
+      {
+        q: `Where can I download solved assignments for course code ${hub.code}?`,
+        a: `You can download free PDF, MS Word, and handwritten solved assignments for course code ${hub.code} directly from this ${siteName} course hub.`,
+      },
+      {
+        q: `Are ${hub.code} workshop quizzes available for practice?`,
+        a: `Yes, attempt ${hub.code} solved workshop MCQs online in Exam Mode or Flashcard Mode with instant answers and explanations.`,
+      },
+    ];
+    const courseLd = seoService.buildCourseHubLd(hub.code, siteName);
+    const faqLd = seoService.buildFaqLd(faqs);
+    const breadcrumbLd = seoService.buildBreadcrumbLd([
+      { name: 'Home', url: '/' },
+      { name: `Course ${hub.code}`, url: `/course/${encodeURIComponent(hub.code)}` },
+    ]);
+
+    res.render('public/course-hub', {
+      title: `Course ${hub.code} — Solved Assignments, Books, Past Papers & Quizzes — ${siteName}`,
+      metaDescription: `Download free solved assignments, key books, past papers, lesson plans, and practice workshop quizzes for course code ${hub.code}.`,
+      canonicalUrl: canonicalOf(req),
+      structuredData: [breadcrumbLd, courseLd, faqLd],
+      hub,
+      categories: RESOURCE_CATEGORIES,
+      categoryMap: RESOURCE_CATEGORY_MAP,
+      faqs,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Program-Wise Degree Hub (/program/:slug)
+router.get('/program/:slug', async (req, res, next) => {
+  try {
+    const programs = await settingsService.getPrograms();
+    const program = programs.find((p) => p.slug === req.params.slug);
+    if (!program) {
+      return res.status(404).render('public/404', { title: 'Program Not Found' });
+    }
+    const [resListing, quizListing] = await Promise.all([
+      resourceService.listResources({ program_id: program.id, status: 'published', page: 1, limit: 24, sort: 'downloads' }),
+      quizService.listQuizzes({ program_id: program.id, status: 'published', page: 1, limit: 12 }),
+    ]);
+
+    const settings = res.locals.siteSettings;
+    const siteName = settings?.general?.site_name || 'Study Hub';
+    const breadcrumbLd = seoService.buildBreadcrumbLd([
+      { name: 'Home', url: '/' },
+      { name: program.name, url: `/program/${program.slug}` },
+    ]);
+
+    res.render('public/program-hub', {
+      title: `${program.name} Study Material, Assignments & Quizzes — ${siteName}`,
+      metaDescription: `Browse free solved assignments, books, past papers, and workshop quizzes for ${program.name}.`,
+      canonicalUrl: canonicalOf(req),
+      structuredData: [breadcrumbLd],
+      program,
+      programs,
+      resources: resListing.items || [],
+      quizzes: quizListing.items || [],
+      categories: RESOURCE_CATEGORIES,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Student Super-Tools
+router.get('/tools/cover-page', async (req, res, next) => {
+  try {
+    const programs = await settingsService.getPrograms();
+    const settings = res.locals.siteSettings;
+    res.render('public/tool-cover-page', {
+      title: `Assignment Cover Page Generator — ${settings?.general?.site_name || 'Study Hub'}`,
+      metaDescription: 'Free printable A4 assignment cover page generator for Pakistani university students.',
+      canonicalUrl: canonicalOf(req),
+      programs,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/tools/gpa-calculator', (req, res) => {
+  const settings = res.locals.siteSettings;
+  res.render('public/tool-gpa-calculator', {
+    title: `Marks & CGPA Calculator — ${settings?.general?.site_name || 'Study Hub'}`,
+    metaDescription: 'Calculate AIOU assignment + final exam weighted percentage and semester CGPA.',
+    canonicalUrl: canonicalOf(req),
+  });
+});
+
+// Missing Resource Request & Upvote Board
+router.get('/requests', async (req, res, next) => {
+  try {
+    const [listing, programs] = await Promise.all([
+      upgradesService.listRequests({
+        status: req.query.status || 'all',
+        q: req.query.q || '',
+        page: Math.max(1, Number(req.query.page) || 1),
+      }),
+      settingsService.getPrograms(),
+    ]);
+    const settings = res.locals.siteSettings;
+    res.render('public/requests', {
+      title: `Request Missing Course Material — ${settings?.general?.site_name || 'Study Hub'}`,
+      metaDescription: 'Request solved assignments, books, past papers, or workshop quizzes and upvote existing student requests.',
+      canonicalUrl: canonicalOf(req),
+      listing,
+      programs,
+      categories: RESOURCE_CATEGORIES,
+      prefillCode: req.query.code || '',
+      success: req.query.added === '1',
     });
   } catch (err) {
     next(err);
@@ -781,7 +924,10 @@ router.get('/auth/callback', (req, res) => {
 // Profile Page
 router.get('/profile', requireAuth, async (req, res, next) => {
   try {
-    const attempts = await quizService.getUserAttempts(req.user.id);
+    const [attempts, bookmarks] = await Promise.all([
+      quizService.getUserAttempts(req.user.id),
+      upgradesService.listUserBookmarks(req.user.id),
+    ]);
     const bestScoresMap = new Map();
     for (const a of attempts) {
       if (!a.quiz) continue;
@@ -795,6 +941,7 @@ router.get('/profile', requireAuth, async (req, res, next) => {
       title: `My Profile — ${res.locals.siteSettings?.general?.site_name || 'Study Hub'}`,
       attempts,
       bestScores: Array.from(bestScoresMap.values()),
+      bookmarks,
       success: req.query.saved === '1' ? 'Profile updated successfully.' : '',
       error: req.query.err || '',
     });

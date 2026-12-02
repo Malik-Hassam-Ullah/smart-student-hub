@@ -1,0 +1,52 @@
+<%- include('../partials/header') %>
+<section class="section">
+  <div class="container">
+    <nav class="breadcrumb"><a href="/">Home</a> / <span><%= program.name %></span></nav>
+
+    <div class="section-header">
+      <div>
+        <h1 class="section-title">🎓 <%= program.name %> Study Hub</h1>
+        <p class="section-sub">Level: <%= program.level || 'University' %> — All assignments, books, past papers, and quizzes for <%= program.name %>.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <% programs.forEach(function(p) { %>
+          <a href="/program/<%= p.slug %>" class="btn btn-sm <%= p.slug === program.slug ? 'btn-primary' : 'btn-outline' %>"><%= p.name %></a>
+        <% }) %>
+      </div>
+    </div>
+
+    <% if (quizzes.length > 0) { %>
+      <h2 style="margin:20px 0 12px;">📝 Workshop Quizzes for <%= program.name %></h2>
+      <div class="grid grid-4" style="margin-bottom:28px;">
+        <% quizzes.forEach(function(qz) { %>
+          <article class="card">
+            <div class="card-meta"><span class="badge"><%= qz.course_code || 'QUIZ' %></span><span><%= qz.question_count || 0 %> Qs</span></div>
+            <h3 class="card-title"><a href="/quiz/<%= qz.slug %>"><%= qz.title %></a></h3>
+            <a href="/quiz/<%= qz.slug %>" class="btn btn-sm btn-accent" style="margin-top:auto;">Start Quiz</a>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <h2 style="margin:20px 0 12px;">📚 Resources & Assignments (<%= resources.length %>)</h2>
+    <% if (resources.length === 0) { %>
+      <div class="empty-state">No resources tagged for <%= program.name %> yet. <a href="/resources/all">Browse all resources</a>.</div>
+    <% } else { %>
+      <div class="grid grid-3">
+        <% resources.forEach(function(r) { %>
+          <article class="card">
+            <div class="card-meta">
+              <% if (r.course_code) { %><a href="/course/<%= encodeURIComponent(r.course_code) %>" class="badge"><%= r.course_code %></a><% } %>
+              <span class="badge"><%= r.format || 'PDF' %></span>
+              <% if (r.semester) { %><span><%= r.semester %></span><% } %>
+            </div>
+            <h3 class="card-title"><a href="/resource/<%= r.slug %>"><%= r.title %></a></h3>
+            <div class="card-meta" style="margin-top:auto;"><span>⬇️ <%= r.downloads || 0 %></span><span>🌐 <%= r.medium || 'English' %></span></div>
+            <a href="/resource/<%= r.slug %>" class="btn btn-sm btn-primary">Open Resource</a>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+<%- include('../partials/footer') %>

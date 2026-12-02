@@ -4,6 +4,7 @@
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="/">Home</a> /
       <a href="/resources/<%= categoryInfo.slug %>"><%= categoryInfo.name %></a> /
+      <% if (resource.course_code) { %><a href="/course/<%= encodeURIComponent(resource.course_code) %>">Course <%= resource.course_code %></a> /<% } %>
       <span><%= resource.title %></span>
     </nav>
 
@@ -12,8 +13,10 @@
         <article class="card">
           <div class="card-meta">
             <a href="/resources/<%= categoryInfo.slug %>" class="badge"><%= categoryInfo.name %></a>
-            <% if (resource.course_code) { %><span class="badge">Code: <%= resource.course_code %></span><% } %>
-            <% if (resource.semester) { %><span class="badge badge-accent"><%= resource.semester %></span><% } %>
+            <% if (resource.course_code) { %><a href="/course/<%= encodeURIComponent(resource.course_code) %>" class="badge">Code: <%= resource.course_code %></a><% } %>
+            <% if (resource.format) { %><span class="badge"><%= resource.format %></span><% } %>
+            <% if (resource.assignment_no) { %><span class="badge badge-accent"><%= resource.assignment_no %></span><% } %>
+            <% if (resource.semester) { %><span class="badge"><%= resource.semester %></span><% } %>
             <% if (resource.program?.name) { %><span class="badge"><%= resource.program.name %></span><% } %>
           </div>
 
@@ -22,6 +25,8 @@
           <div class="card-meta">
             <span>⬇️ <strong id="dlCount"><%= resource.downloads || 0 %></strong> downloads</span>
             <span>👁️ <%= resource.views || 0 %> views</span>
+            <span>🌐 <%= resource.medium || 'English' %></span>
+            <% if (resource.file_size_label) { %><span>📦 <%= resource.file_size_label %></span><% } %>
             <span>📅 Updated <%= formatDate(resource.updated_at || resource.created_at) %></span>
           </div>
 
@@ -45,35 +50,70 @@
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
             <% if (resource.file_url) { %>
               <a href="/download/<%= resource.slug %>" class="btn btn-primary">⬇️ <%= t('downloadNow') %></a>
+              <button type="button" id="togglePreviewBtn" class="btn btn-outline">👁️ Preview File</button>
             <% } %>
             <% if (resource.video_url && !youtubeId) { %>
               <a href="<%= resource.video_url %>" target="_blank" rel="noopener noreferrer" class="btn btn-accent">🎬 Open Video / Slides</a>
             <% } %>
+            <button type="button" class="btn btn-outline" data-bookmark-id="<%= resource.id %>" data-bookmark-type="resource">
+              <%= bookmarked ? '★ Saved in Study Folder' : '☆ Save to Study Folder' %>
+            </button>
+            <a
+              class="btn btn-whatsapp"
+              href="https://wa.me/?text=<%= encodeURIComponent(`📚 ${resource.title}${resource.course_code ? ' (Code: ' + resource.course_code + ')' : ''}\nDownload free on Study Hub:\n${canonicalUrl}`) %>"
+              target="_blank"
+              rel="noopener noreferrer"
+            >💬 Share on WhatsApp</a>
             <button
               type="button"
               class="btn btn-outline"
               data-share-url="<%= canonicalUrl %>"
               data-share-title="<%= resource.title %>"
-            >🔗 Share</button>
+            >🔗 Copy Link</button>
           </div>
+
+          <% if (resource.file_url) { %>
+            <div id="previewPanel" style="display:none;margin-top:16px;">
+              <%
+                const isDirectPdf = /\.pdf(\?|$)/i.test(resource.file_url);
+                const previewSrc = isDirectPdf
+                  ? resource.file_url
+                  : 'https://docs.google.com/gview?embedded=true&url=' + encodeURIComponent(resource.file_url);
+              %>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <strong>Document Preview</strong>
+                <a href="<%= resource.file_url %>" target="_blank" rel="noopener">Open in New Tab ↗</a>
+              </div>
+              <iframe class="pdf-preview-frame" data-src="<%= previewSrc %>" title="Document preview"></iframe>
+            </div>
+          <% } %>
         </article>
 
         <%- include('../partials/comments-section', { parentType: 'resource', parentId: resource.id, comments }) %>
       </div>
 
       <aside style="display:grid;gap:18px;">
+        <% if (siteSettings?.appearance?.ad_slots?.enabled && siteSettings?.appearance?.ad_slots?.sidebar_banner_html) { %>
+          <div class="card"><%- siteSettings.appearance.ad_slots.sidebar_banner_html %></div>
+        <% } %>
+
         <div class="card">
           <h3 style="margin:0 0 10px;">Resource Info</h3>
           <table class="data-table">
             <tbody>
               <tr><th>Category</th><td><%= categoryInfo.name %></td></tr>
-              <tr><th>Course Code</th><td><%= resource.course_code || '—' %></td></tr>
+              <tr><th>Course Code</th><td><% if (resource.course_code) { %><a href="/course/<%= encodeURIComponent(resource.course_code) %>"><%= resource.course_code %></a><% } else { %>—<% } %></td></tr>
+              <tr><th>Format</th><td><%= resource.format || 'PDF' %></td></tr>
+              <tr><th>Medium</th><td><%= resource.medium || 'English' %></td></tr>
+              <% if (resource.assignment_no) { %><tr><th>Part</th><td><%= resource.assignment_no %></td></tr><% } %>
               <tr><th>Program</th><td><%= resource.program?.name || 'All Programs' %></td></tr>
               <tr><th>Semester</th><td><%= resource.semester || '—' %></td></tr>
-              <tr><th>Level</th><td><%= resource.level || resource.program?.level || '—' %></td></tr>
               <tr><th>Downloads</th><td><%= resource.downloads || 0 %></td></tr>
             </tbody>
           </table>
+          <% if (resource.course_code) { %>
+            <a href="/course/<%= encodeURIComponent(resource.course_code) %>" class="btn btn-sm btn-accent" style="margin-top:10px;">All <%= resource.course_code %> Materials & Quizzes →</a>
+          <% } %>
         </div>
 
         <% if (related.length > 0) { %>
@@ -93,4 +133,20 @@
     </div>
   </div>
 </section>
+<script>
+  (function () {
+    const btn = document.getElementById('togglePreviewBtn');
+    const panel = document.getElementById('previewPanel');
+    if (btn && panel) {
+      btn.addEventListener('click', () => {
+        const isHidden = panel.style.display === 'none';
+        panel.style.display = isHidden ? 'block' : 'none';
+        const frame = panel.querySelector('iframe');
+        if (isHidden && frame && !frame.getAttribute('src')) {
+          frame.setAttribute('src', frame.getAttribute('data-src'));
+        }
+      });
+    }
+  })();
+</script>
 <%- include('../partials/footer') %>

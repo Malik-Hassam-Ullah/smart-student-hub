@@ -100,6 +100,14 @@
     <% if (adminBadges?.unreadMessages > 0) { %><span class="wp-badge"><%= adminBadges.unreadMessages %></span><% } %>
   </a>
 
+  <a href="/admin/announcements" class="wp-menu-link <%= activeNav === 'announcements' ? 'active' : '' %>">
+    <span>📢 Announcements</span>
+  </a>
+
+  <a href="/admin/requests" class="wp-menu-link <%= activeNav === 'requests' ? 'active' : '' %>">
+    <span>🙋 Student Requests</span>
+  </a>
+
   <div class="wp-sep"></div>
 
   <a href="/admin/appearance" class="wp-menu-link <%= activeNav === 'appearance' ? 'active' : '' %>">

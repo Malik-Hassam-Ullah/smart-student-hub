@@ -1,0 +1,63 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header">
+  <h1>University Notice Board & Announcements</h1>
+</div>
+
+<div class="wp-postbox">
+  <div class="wp-postbox-header"><span>Add Announcement / Alert</span></div>
+  <div class="wp-postbox-body">
+    <form action="/admin/announcements/save" method="POST" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end;">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div style="grid-column:span 2;"><label>Notice Text *</label><input type="text" name="title" required class="wp-input" placeholder="e.g. Autumn 2025 Assignment 1 Last Date Extended!" /></div>
+      <div><label>Badge Label</label><input type="text" name="badge_text" value="Notice" class="wp-input" /></div>
+      <div>
+        <label>Style</label>
+        <select name="variant" class="wp-select">
+          <option value="info">Info (Blue)</option>
+          <option value="urgent">Urgent (Red)</option>
+          <option value="success">Success (Green)</option>
+        </select>
+      </div>
+      <div><label>Link URL (optional)</label><input type="text" name="link_url" class="wp-input" placeholder="/resources/admissions" /></div>
+      <div><label>Sort Order</label><input type="number" name="sort_order" value="0" class="wp-input" /></div>
+      <div><label><input type="checkbox" name="is_active" checked /> Active</label></div>
+      <button type="submit" class="wp-btn wp-btn-primary">Add Notice</button>
+    </form>
+  </div>
+</div>
+
+<div class="wp-table-wrap">
+  <table class="wp-list-table">
+    <thead><tr><th>Badge</th><th>Title</th><th>Link</th><th>Active</th><th>Actions</th></tr></thead>
+    <tbody>
+      <% if (announcements.length === 0) { %>
+        <tr><td colspan="5">No announcements created yet.</td></tr>
+      <% } %>
+      <% announcements.forEach(function(ann) { %>
+        <tr>
+          <td><strong>[<%= ann.variant %>] <%= ann.badge_text %></strong></td>
+          <td><%= ann.title %></td>
+          <td><%= ann.link_url || '—' %></td>
+          <td><%= ann.is_active ? '✅ Active' : '⏸️ Hidden' %></td>
+          <td style="display:flex;gap:6px;">
+            <form action="/admin/announcements/save" method="POST" style="margin:0;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <input type="hidden" name="id" value="<%= ann.id %>" />
+              <input type="hidden" name="title" value="<%= ann.title %>" />
+              <input type="hidden" name="badge_text" value="<%= ann.badge_text %>" />
+              <input type="hidden" name="variant" value="<%= ann.variant %>" />
+              <input type="hidden" name="link_url" value="<%= ann.link_url %>" />
+              <input type="hidden" name="is_active" value="<%= ann.is_active ? 'false' : 'true' %>" />
+              <button type="submit" class="wp-btn"><%= ann.is_active ? 'Disable' : 'Enable' %></button>
+            </form>
+            <form action="/admin/announcements/<%= ann.id %>/delete" method="POST" style="margin:0;">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <button type="submit" class="wp-btn wp-btn-danger" data-confirm="Delete announcement?">Delete</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/admin-footer') %>

@@ -14,7 +14,7 @@
     </div>
 
     <!-- Category Pills -->
-    <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:16px;">
+    <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:12px;">
       <a href="/resources/all" class="btn btn-sm <%= categoryInfo.slug === 'all' ? 'btn-primary' : 'btn-outline' %>">All</a>
       <% categories.forEach(function(c) { %>
         <a href="/resources/<%= c.slug %>" class="btn btn-sm <%= categoryInfo.slug === c.slug ? 'btn-primary' : 'btn-outline' %>" style="white-space:nowrap;"><%= c.name %></a>
@@ -22,7 +22,7 @@
     </div>
 
     <!-- Filters -->
-    <form class="filter-bar" method="GET" action="/resources/<%= categoryInfo.slug %>">
+    <form class="filter-bar" method="GET" action="/resources/<%= categoryInfo.slug %>" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end;">
       <div>
         <label for="f_q">Search</label>
         <input id="f_q" type="text" name="q" value="<%= filters.q %>" placeholder="Title, keyword..." />
@@ -50,6 +50,24 @@
         </select>
       </div>
       <div>
+        <label for="f_fmt">Format</label>
+        <select id="f_fmt" name="format">
+          <option value="">All Formats</option>
+          <% ['PDF', 'MS Word (DOCX)', 'Handwritten', 'Slides', 'Video'].forEach(function(fmt) { %>
+            <option value="<%= fmt %>" <%= filters.format === fmt ? 'selected' : '' %>><%= fmt %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
+        <label for="f_med">Medium</label>
+        <select id="f_med" name="medium">
+          <option value="">All Mediums</option>
+          <% ['English', 'Urdu', 'Both'].forEach(function(m) { %>
+            <option value="<%= m %>" <%= filters.medium === m ? 'selected' : '' %>><%= m %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
         <label for="f_sort">Sort</label>
         <select id="f_sort" name="sort">
           <option value="newest" <%= filters.sort === 'newest' ? 'selected' : '' %>><%= t('newest') %></option>
@@ -64,8 +82,11 @@
 
     <% if (listing.items.length === 0) { %>
       <div class="empty-state">
-        <p style="font-size:1.1rem;margin:0 0 8px;"><%= t('noResults') %></p>
-        <a href="/resources/<%= categoryInfo.slug %>" class="btn btn-sm btn-outline">Clear Filters</a>
+        <p style="font-size:1.1rem;margin:0 0 10px;"><%= t('noResults') %></p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <a href="/resources/<%= categoryInfo.slug %>" class="btn btn-sm btn-outline">Clear Filters</a>
+          <a href="/requests?code=<%= encodeURIComponent(filters.course_code || filters.q || '') %>" class="btn btn-sm btn-primary">Request Missing Material →</a>
+        </div>
       </div>
     <% } else { %>
       <div class="grid grid-3">
@@ -75,9 +96,10 @@
               <img src="<%= r.thumbnail_url %>" alt="<%= r.title %>" loading="lazy" style="border-radius:8px;height:150px;object-fit:cover;" />
             <% } %>
             <div class="card-meta">
-              <% if (r.course_code) { %><span class="badge"><%= r.course_code %></span><% } %>
-              <% if (r.semester) { %><span class="badge badge-accent"><%= r.semester %></span><% } %>
-              <% if (r.program?.name) { %><span><%= r.program.name %></span><% } %>
+              <% if (r.course_code) { %><a href="/course/<%= encodeURIComponent(r.course_code) %>" class="badge"><%= r.course_code %></a><% } %>
+              <% if (r.format) { %><span class="badge"><%= r.format %></span><% } %>
+              <% if (r.assignment_no) { %><span class="badge badge-accent"><%= r.assignment_no %></span><% } %>
+              <% if (r.semester) { %><span><%= r.semester %></span><% } %>
             </div>
             <h2 class="card-title <%= hasUrduScript(r.title) ? 'urdu-text' : '' %>">
               <a href="/resource/<%= r.slug %>"><%= r.title %></a>
@@ -88,7 +110,7 @@
             <div class="card-meta" style="margin-top:auto;">
               <span>⬇️ <%= r.downloads || 0 %></span>
               <span>👁️ <%= r.views || 0 %></span>
-              <span><%= formatDate(r.created_at) %></span>
+              <span>🌐 <%= r.medium || 'English' %></span>
             </div>
             <a href="/resource/<%= r.slug %>" class="btn btn-sm btn-primary"><%= t('viewDetails') %></a>
           </article>

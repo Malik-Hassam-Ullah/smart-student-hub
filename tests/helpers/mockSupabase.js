@@ -69,6 +69,11 @@ function createInitialDb() {
     media: [],
     activity_log: [],
     daily_metrics: [],
+    bookmarks: [],
+    resource_requests: [],
+    request_upvotes: [],
+    announcements: [],
+    search_logs: [],
     storage: new Map(),
     tokens: new Map([[`tok_${adminId}`, adminId]]),
   };
@@ -186,7 +191,7 @@ class QueryBuilder {
 
   hydrateRow(row) {
     const copy = { ...row };
-    if (this.table === 'resources' || this.table === 'quizzes') {
+    if (this.table === 'resources' || this.table === 'quizzes' || this.table === 'resource_requests') {
       copy.program = this.db.programs.find((p) => p.id === row.program_id) || null;
     }
     if (this.table === 'posts') {
@@ -327,6 +332,15 @@ function createMockSupabase() {
         const r = db.resources.find((x) => x.id === params.p_id);
         if (r) r.downloads = Number(r.downloads || 0) + 1;
         return { data: r ? r.downloads : 0, error: null };
+      }
+      if (fnName === 'increment_request_upvote') {
+        const exists = db.request_upvotes.some((u) => u.request_id === params.p_request_id && u.voter_key === params.p_voter_key);
+        const reqRow = db.resource_requests.find((r) => r.id === params.p_request_id);
+        if (!exists && reqRow) {
+          db.request_upvotes.push({ id: uuid(), request_id: params.p_request_id, voter_key: params.p_voter_key });
+          reqRow.upvotes = Number(reqRow.upvotes || 0) + 1;
+        }
+        return { data: reqRow ? reqRow.upvotes : 0, error: null };
       }
       return { data: null, error: null };
     },
