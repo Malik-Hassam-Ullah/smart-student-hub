@@ -1,7 +1,7 @@
 </main>
 <footer class="site-footer">
   <div class="container">
-    <div class="footer-grid">
+    <div class="footer-grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));">
       <div>
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
           <img src="<%= siteSettings?.appearance?.logo_url || '/img/logo-mark.svg' %>" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %>" style="width:46px;height:46px;object-fit:contain;" />
@@ -10,7 +10,7 @@
             <span style="font-size:0.75rem;color:#fbbf24;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Free Study Portal</span>
           </div>
         </div>
-        <p style="max-width:420px;color:#94a3b8;"><%= siteSettings?.general?.footer_text || '' %></p>
+        <p style="max-width:360px;color:#94a3b8;"><%= siteSettings?.general?.footer_text || '' %></p>
         <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
           <% if (siteSettings?.general?.social_facebook) { %><a href="<%= siteSettings.general.social_facebook %>" target="_blank" rel="noopener">Facebook</a><% } %>
           <% if (siteSettings?.general?.social_youtube) { %><a href="<%= siteSettings.general.social_youtube %>" target="_blank" rel="noopener">YouTube</a><% } %>
@@ -19,11 +19,22 @@
       </div>
 
       <div>
-        <h4 style="margin-top:0;color:#fff;">Quick Links</h4>
-        <ul style="list-style:none;padding:0;margin:0;display:grid;gap:8px;">
+        <h4 style="margin-top:0;color:#fff;">Study Categories</h4>
+        <ul style="list-style:none;padding:0;margin:0;display:grid;gap:7px;">
+          <% (resourceCategories || []).slice(0, 6).forEach(function(c) { %>
+            <li><a href="/resources/<%= c.slug %>"><%= c.name %></a></li>
+          <% }) %>
+        </ul>
+      </div>
+
+      <div>
+        <h4 style="margin-top:0;color:#fff;">Quick Links & Tools</h4>
+        <ul style="list-style:none;padding:0;margin:0;display:grid;gap:7px;">
           <% (siteMenus?.footer || []).forEach(function(item) { %>
             <li><a href="<%= item.url %>" target="<%= item.target || '_self' %>"><%= item.label %></a></li>
           <% }) %>
+          <li><a href="/tools/cover-page">Cover Page Generator</a></li>
+          <li><a href="/tools/gpa-calculator">Marks & CGPA Calculator</a></li>
         </ul>
       </div>
 

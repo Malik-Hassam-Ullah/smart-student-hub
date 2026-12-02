@@ -1,11 +1,63 @@
 <%- include('./head') %>
-<header class="site-header">
-  <div class="container header-inner">
+
+<% if (currentUser && ['admin', 'editor'].includes(currentUser.role)) { %>
+  <!-- WordPress Frontend Admin Bar (visible only to logged-in Admin/Editor) -->
+  <div class="wp-front-adminbar no-print" role="region" aria-label="WordPress Admin Bar">
+    <div class="container wp-front-adminbar-inner">
+      <div class="wp-ab-left">
+        <a href="/admin">⚙️ <strong>Dashboard</strong></a>
+        <a href="/admin/resources/new">+ Resource</a>
+        <a href="/admin/quizzes/new">+ Quiz</a>
+        <a href="/admin/posts/new">+ Post</a>
+        <% if (typeof adminEditUrl !== 'undefined' && adminEditUrl) { %>
+          <a href="<%= adminEditUrl %>" style="background:#2271b1;color:#fff;padding:2px 9px;border-radius:3px;">✏️ Edit This Page</a>
+        <% } %>
+        <a href="/admin/appearance">🎨 Customize Menus</a>
+      </div>
+      <div class="wp-ab-right">
+        <span>Howdy, <strong><%= currentUser.full_name %></strong></span>
+        <form action="/logout" method="POST" style="margin:0;display:inline;">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button type="submit" class="wp-ab-btn">Log Out</button>
+        </form>
+      </div>
+    </div>
+  </div>
+<% } %>
+
+<!-- WordPress Top Utility Strip -->
+<div class="wp-topbar no-print">
+  <div class="container wp-topbar-inner">
+    <div class="wp-topbar-left">
+      <span>📅 <%= new Date().toLocaleDateString('en-PK', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) %></span>
+      <span class="wp-topbar-sep">•</span>
+      <a href="/about"><%= t('about') %></a>
+      <a href="/contact"><%= t('contact') %></a>
+      <a href="/tools/cover-page">Cover Page Maker</a>
+      <a href="/tools/gpa-calculator">GPA Calculator</a>
+      <a href="/requests">Request Code</a>
+    </div>
+    <div class="wp-topbar-right">
+      <a href="/lang/<%= lang === 'ur' ? 'en' : 'ur' %>" title="Switch Language">🌐 <%= t('langSwitch') %></a>
+      <button type="button" id="themeToggle" class="wp-topbar-btn" title="<%= t('darkMode') %>">🌓 Theme</button>
+      <% if (currentUser) { %>
+        <a href="/profile">👤 <%= currentUser.full_name || t('profile') %></a>
+      <% } else { %>
+        <a href="/login"><%= t('login') %></a>
+        <a href="/register"><%= t('register') %></a>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<!-- WordPress Main Masthead (Logo + Header Search / Banner) -->
+<header class="site-header wp-masthead">
+  <div class="container wp-masthead-inner">
     <a class="brand" href="/">
       <% if (siteSettings?.appearance?.logo_url) { %>
         <img src="<%= siteSettings.appearance.logo_url %>" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %>" class="brand-custom-img" />
       <% } else { %>
-        <img src="/img/logo-mark.svg" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %> Crest" class="brand-emblem" width="44" height="44" />
+        <img src="/img/logo-mark.svg" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %> Crest" class="brand-emblem" width="46" height="46" />
       <% } %>
       <span class="brand-text">
         <span class="brand-name"><%= siteSettings?.general?.site_name || 'Study Hub' %></span>
@@ -13,41 +65,71 @@
       </span>
     </a>
 
-    <nav class="main-nav" aria-label="Main navigation">
-      <% (siteMenus?.header || []).forEach(function(item) { %>
-        <a href="<%= item.url %>" target="<%= item.target || '_self' %>" class="<%= currentPath === item.url ? 'active' : '' %>"><%= item.label %></a>
-      <% }) %>
-    </nav>
+    <form class="wp-header-search" action="/search" method="GET" role="search">
+      <input type="text" name="q" placeholder="Search course code (e.g. 8601) or title..." aria-label="Header search" />
+      <button type="submit" class="btn btn-primary btn-sm">🔍 Search</button>
+    </form>
 
     <div class="header-actions">
-      <a href="/search" class="icon-btn" title="<%= t('search') %>" aria-label="<%= t('search') %>">🔍</a>
-      <a href="/lang/<%= lang === 'ur' ? 'en' : 'ur' %>" class="icon-btn" title="Switch Language"><%= t('langSwitch') %></a>
-      <button type="button" id="themeToggle" class="icon-btn" title="<%= t('darkMode') %>" aria-label="<%= t('darkMode') %>">🌓</button>
-
-      <div class="auth-links-desktop">
-        <% if (currentUser) { %>
-          <% if (['admin', 'editor'].includes(currentUser.role)) { %>
-            <a href="/admin" class="btn btn-sm btn-accent"><%= t('adminPanel') %></a>
-          <% } %>
-          <a href="/profile" class="btn btn-sm btn-outline"><%= currentUser.full_name || t('profile') %></a>
-          <form action="/logout" method="POST" style="display:inline;margin:0;">
-            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-            <button type="submit" class="btn btn-sm btn-outline"><%= t('logout') %></button>
-          </form>
-        <% } else { %>
-          <a href="/login" class="btn btn-sm btn-outline"><%= t('login') %></a>
-          <a href="/register" class="btn btn-sm btn-primary"><%= t('register') %></a>
-        <% } %>
-      </div>
-
+      <% if (currentUser && ['admin', 'editor'].includes(currentUser.role)) { %>
+        <a href="/admin" class="btn btn-sm btn-accent">⚙️ <%= t('adminPanel') %></a>
+      <% } else if (currentUser) { %>
+        <a href="/profile" class="btn btn-sm btn-outline">📁 Study Folder</a>
+      <% } else { %>
+        <a href="/register" class="btn btn-sm btn-primary auth-links-desktop"><%= t('register') %></a>
+      <% } %>
       <button type="button" id="navToggle" class="icon-btn nav-toggle" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open menu">☰</button>
     </div>
   </div>
 
+  <!-- WordPress Full-Width Primary Navigation Bar with Dropdowns -->
+  <nav class="wp-primary-nav" aria-label="Main navigation">
+    <div class="container wp-nav-inner">
+      <ul class="wp-nav-list">
+        <% (siteMenus?.header || []).forEach(function(item) { %>
+          <li><a href="<%= item.url %>" target="<%= item.target || '_self' %>" class="<%= currentPath === item.url ? 'active' : '' %>"><%= item.label %></a></li>
+        <% }) %>
+        <li class="wp-nav-dropdown">
+          <a href="/resources/all">Resources ▾</a>
+          <ul class="wp-nav-submenu">
+            <% (resourceCategories || []).forEach(function(c) { %>
+              <li><a href="/resources/<%= c.slug %>"><%= c.name %></a></li>
+            <% }) %>
+          </ul>
+        </li>
+        <li class="wp-nav-dropdown">
+          <a href="/resources/all">Programs ▾</a>
+          <ul class="wp-nav-submenu">
+            <% (allPrograms || []).forEach(function(p) { %>
+              <li><a href="/program/<%= p.slug %>"><%= p.name %></a></li>
+            <% }) %>
+          </ul>
+        </li>
+        <li class="wp-nav-dropdown">
+          <a href="/tools/cover-page">Student Tools ▾</a>
+          <ul class="wp-nav-submenu">
+            <li><a href="/tools/cover-page">🖨️ Assignment Cover Page</a></li>
+            <li><a href="/tools/gpa-calculator">🧮 Marks & CGPA Calculator</a></li>
+            <li><a href="/requests">🙋 Request Missing Material</a></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- Mobile Drawer -->
   <div id="mobileDrawer" class="mobile-drawer">
+    <form action="/search" method="GET" style="display:flex;gap:6px;margin-bottom:10px;">
+      <input type="text" name="q" placeholder="Search code or title..." style="min-height:40px;" />
+      <button type="submit" class="btn btn-primary btn-sm">Go</button>
+    </form>
     <% (siteMenus?.header || []).forEach(function(item) { %>
       <a href="<%= item.url %>" target="<%= item.target || '_self' %>"><%= item.label %></a>
     <% }) %>
+    <a href="/resources/all">📚 All 9 Categories</a>
+    <a href="/tools/cover-page">🖨️ Cover Page Generator</a>
+    <a href="/tools/gpa-calculator">🧮 Marks & CGPA Calculator</a>
+    <a href="/requests">🙋 Request Missing Course</a>
     <hr style="border:0;border-top:1px solid var(--border);margin:10px 0;" />
     <% if (currentUser) { %>
       <% if (['admin', 'editor'].includes(currentUser.role)) { %>

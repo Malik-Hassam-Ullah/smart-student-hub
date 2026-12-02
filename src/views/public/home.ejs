@@ -19,6 +19,7 @@
     'results': '📊',
     'application-forms': '📑',
   };
+  const heroEnabled = sections.some((s) => s.id === 'hero' && s.enabled);
 %>
 
 <% if (Array.isArray(announcements) && announcements.length > 0) { %>
@@ -44,224 +45,177 @@
   </div>
 <% } %>
 
-<% sections.forEach(function(sec) { if (!sec.enabled) return; %>
+<% if (heroEnabled) { %>
+  <section class="hero" style="padding:36px 0 42px;">
+    <div class="container hero-inner">
+      <span class="hero-pill">100% Free Pakistani University Study Portal</span>
+      <h1><%= siteSettings?.general?.site_name || 'Study Hub' %></h1>
+      <p><%= siteSettings?.general?.tagline || 'Free Solved Assignments, Key Books, Past Papers, Lesson Plans & Workshop Quizzes' %></p>
 
-  <% if (sec.id === 'hero') { %>
-    <section class="hero">
-      <div class="container hero-inner">
-        <span class="hero-pill">100% Free Pakistani University Study Portal</span>
-        <h1><%= siteSettings?.general?.site_name || 'Study Hub' %></h1>
-        <p><%= siteSettings?.general?.tagline || 'Free Solved Assignments, Key Books, Past Papers, Lesson Plans & Workshop Quizzes' %></p>
-
-        <div class="hero-search-wrap">
-          <form class="hero-search" action="/search" method="GET" role="search" autocomplete="off">
-            <input id="liveSearchInput" type="text" name="q" placeholder="<%= t('searchPlaceholder') %>" aria-label="Search study materials" />
-            <button type="submit" class="btn btn-accent"><%= t('search') %></button>
-          </form>
-          <div id="liveAutocompleteBox" class="autocomplete-box" role="listbox" aria-label="Instant search suggestions"></div>
-        </div>
-
-        <% if (Array.isArray(programs) && programs.length > 0) { %>
-          <div class="pill-strip" aria-label="Browse by Program">
-            <% programs.forEach(function(p) { %>
-              <a href="/program/<%= p.slug %>" class="hero-chip">🎓 <%= p.name %></a>
-            <% }) %>
-          </div>
-        <% } %>
-
-        <% if (Array.isArray(trendingCodes) && trendingCodes.length > 0) { %>
-          <div class="pill-strip" style="margin-top:10px;">
-            <span style="font-size:0.82rem;opacity:0.9;align-self:center;">🔥 Trending Codes:</span>
-            <% trendingCodes.forEach(function(code) { %>
-              <a href="/course/<%= encodeURIComponent(code) %>" class="hero-chip" style="background:rgba(13,148,136,0.38);"><%= code %></a>
-            <% }) %>
-          </div>
-        <% } %>
-
-        <div class="hero-stats">
-          <span><strong><%= publicStats?.resources || 0 %>+</strong> Free Resources</span>
-          <span><strong><%= publicStats?.quizzes || 0 %>+</strong> Workshop Quizzes</span>
-          <span><strong><%= publicStats?.downloads || 0 %>+</strong> Student Downloads</span>
-        </div>
+      <div class="hero-search-wrap">
+        <form class="hero-search" action="/search" method="GET" role="search" autocomplete="off">
+          <input id="liveSearchInput" type="text" name="q" placeholder="<%= t('searchPlaceholder') %>" aria-label="Search study materials" />
+          <button type="submit" class="btn btn-accent"><%= t('search') %></button>
+        </form>
+        <div id="liveAutocompleteBox" class="autocomplete-box" role="listbox" aria-label="Instant search suggestions"></div>
       </div>
-    </section>
 
-    <!-- Student Super-Tools Strip -->
-    <section style="background:var(--surface);border-bottom:1px solid var(--border);padding:18px 0;">
-      <div class="container">
-        <div class="grid grid-3">
-          <a href="/tools/cover-page" class="card" style="flex-direction:row;align-items:center;gap:14px;padding:14px;">
-            <span class="cat-icon">🖨️</span>
-            <div>
-              <strong style="display:block;color:var(--text);">Assignment Cover Page Maker</strong>
-              <span style="font-size:0.84rem;color:var(--text-muted);">Generate & print A4 cover page in 10 seconds</span>
-            </div>
-          </a>
-          <a href="/tools/gpa-calculator" class="card" style="flex-direction:row;align-items:center;gap:14px;padding:14px;">
-            <span class="cat-icon">🧮</span>
-            <div>
-              <strong style="display:block;color:var(--text);">Marks & CGPA Calculator</strong>
-              <span style="font-size:0.84rem;color:var(--text-muted);">Calculate 30% assignment + 70% exam score</span>
-            </div>
-          </a>
-          <a href="/requests" class="card" style="flex-direction:row;align-items:center;gap:14px;padding:14px;">
-            <span class="cat-icon">🙋</span>
-            <div>
-              <strong style="display:block;color:var(--text);">Request Missing Course Code</strong>
-              <span style="font-size:0.84rem;color:var(--text-muted);">Submit or upvote needed assignments & quizzes</span>
-            </div>
-          </a>
-        </div>
-      </div>
-    </section>
-  <% } %>
-
-  <% if (sec.id === 'categories') { %>
-    <section class="section">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title"><%= t('whatWeOffer') %></h2>
-            <p class="section-sub">Explore all 9 academic resource categories organized by program, format, and course code.</p>
-          </div>
-          <a href="/resources/all" class="btn btn-sm btn-outline">Browse All →</a>
-        </div>
-
-        <div class="grid grid-3">
-          <% categories.forEach(function(cat) { %>
-            <a class="card cat-card" href="/resources/<%= cat.slug %>">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-                <span class="cat-icon"><%= catEmoji[cat.slug] || '📁' %></span>
-                <span class="urdu-text" style="font-size:0.9rem;color:var(--text-muted);"><%= cat.name_ur %></span>
-              </div>
-              <h3 class="card-title"><%= cat.name %></h3>
-              <p style="margin:0;color:var(--text-muted);font-size:0.9rem;"><%= cat.description %></p>
-            </a>
+      <% if (Array.isArray(programs) && programs.length > 0) { %>
+        <div class="pill-strip" aria-label="Browse by Program">
+          <% programs.forEach(function(p) { %>
+            <a href="/program/<%= p.slug %>" class="hero-chip">🎓 <%= p.name %></a>
           <% }) %>
         </div>
-      </div>
-    </section>
-  <% } %>
+      <% } %>
 
-  <% if (sec.id === 'latest_resources') { %>
-    <section class="section section-alt">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title"><%= t('latestUploads') %></h2>
-            <p class="section-sub">Recently added solved assignments, books, past papers, and teaching guides.</p>
-          </div>
-          <a href="/resources/all" class="btn btn-sm btn-outline">View All Resources →</a>
+      <% if (Array.isArray(trendingCodes) && trendingCodes.length > 0) { %>
+        <div class="pill-strip" style="margin-top:10px;">
+          <span style="font-size:0.82rem;opacity:0.9;align-self:center;">🔥 Trending Codes:</span>
+          <% trendingCodes.forEach(function(code) { %>
+            <a href="/course/<%= encodeURIComponent(code) %>" class="hero-chip" style="background:rgba(13,148,136,0.38);"><%= code %></a>
+          <% }) %>
         </div>
+      <% } %>
 
-        <% if (latestResources.length === 0) { %>
-          <div class="empty-state">No resources uploaded yet. Check back soon!</div>
-        <% } else { %>
-          <div class="grid grid-3">
-            <% latestResources.forEach(function(r) { %>
-              <article class="card">
-                <div class="card-meta">
-                  <% if (r.course_code) { %><a href="/course/<%= encodeURIComponent(r.course_code) %>" class="badge"><%= r.course_code %></a><% } else { %><span class="badge">General</span><% } %>
-                  <% if (r.format) { %><span class="badge"><%= r.format %></span><% } %>
-                  <% if (r.semester) { %><span class="badge badge-accent"><%= r.semester %></span><% } %>
-                </div>
-                <h3 class="card-title"><a href="/resource/<%= r.slug %>"><%= r.title %></a></h3>
-                <div class="card-meta" style="margin-top:auto;">
-                  <span>⬇️ <%= r.downloads || 0 %></span>
-                  <span>👁️ <%= r.views || 0 %></span>
-                  <% if (r.medium) { %><span>🌐 <%= r.medium %></span><% } %>
-                </div>
-                <a href="/resource/<%= r.slug %>" class="btn btn-sm btn-primary"><%= t('viewDetails') %></a>
-              </article>
-            <% }) %>
-          </div>
-        <% } %>
+      <div class="hero-stats">
+        <span><strong><%= publicStats?.resources || 0 %>+</strong> Free Resources</span>
+        <span><strong><%= publicStats?.quizzes || 0 %>+</strong> Workshop Quizzes</span>
+        <span><strong><%= publicStats?.downloads || 0 %>+</strong> Student Downloads</span>
       </div>
-    </section>
-  <% } %>
+    </div>
+  </section>
+<% } %>
 
-  <% if (sec.id === 'featured_quizzes') { %>
-    <section class="section">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title"><%= t('featuredQuizzes') %></h2>
-            <p class="section-sub">Practice solved workshop MCQs in Exam Mode or Flashcard Mode with instant explanations.</p>
-          </div>
-          <a href="/quizzes" class="btn btn-sm btn-outline">All Quizzes →</a>
-        </div>
+<!-- WordPress-Style Two-Column Main Content + Right Sidebar -->
+<section class="section" style="padding-top:28px;">
+  <div class="container">
+    <div class="wp-layout-grid">
+      <div>
+        <% sections.forEach(function(sec) { if (!sec.enabled || sec.id === 'hero') return; %>
 
-        <% if (featuredQuizzes.length === 0) { %>
-          <div class="empty-state">No workshop quizzes published yet.</div>
-        <% } else { %>
-          <div class="grid grid-4">
-            <% featuredQuizzes.forEach(function(qz) { %>
-              <article class="card">
-                <div class="card-meta">
-                  <% if (qz.course_code) { %><a href="/course/<%= encodeURIComponent(qz.course_code) %>" class="badge"><%= qz.course_code %></a><% } else { %><span class="badge">QUIZ</span><% } %>
-                  <span><%= qz.question_count || 0 %> Qs</span>
+          <% if (sec.id === 'categories') { %>
+            <div class="wp-section-box">
+              <div class="wp-section-heading">
+                <h2><%= t('whatWeOffer') %></h2>
+                <a href="/resources/all" class="btn btn-sm btn-outline">All Categories →</a>
+              </div>
+              <div class="grid grid-3">
+                <% categories.forEach(function(cat) { %>
+                  <a class="card cat-card" href="/resources/<%= cat.slug %>" style="padding:14px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                      <span class="cat-icon" style="width:38px;height:38px;font-size:1.1rem;"><%= catEmoji[cat.slug] || '📁' %></span>
+                      <span class="urdu-text" style="font-size:0.85rem;color:var(--text-muted);"><%= cat.name_ur %></span>
+                    </div>
+                    <h3 class="card-title" style="font-size:1rem;"><%= cat.name %></h3>
+                    <p style="margin:0;color:var(--text-muted);font-size:0.84rem;"><%= cat.description %></p>
+                  </a>
+                <% }) %>
+              </div>
+            </div>
+          <% } %>
+
+          <% if (sec.id === 'latest_resources') { %>
+            <div class="wp-section-box">
+              <div class="wp-section-heading">
+                <h2><%= t('latestUploads') %></h2>
+                <a href="/resources/all" class="btn btn-sm btn-outline">View Archive →</a>
+              </div>
+              <% if (latestResources.length === 0) { %>
+                <div class="empty-state">No resources uploaded yet. Check back soon!</div>
+              <% } else { %>
+                <div class="grid grid-2">
+                  <% latestResources.forEach(function(r) { %>
+                    <article class="wp-post-card">
+                      <div class="card-meta">
+                        <% if (r.course_code) { %><a href="/course/<%= encodeURIComponent(r.course_code) %>" class="badge"><%= r.course_code %></a><% } else { %><span class="badge">General</span><% } %>
+                        <% if (r.format) { %><span class="badge"><%= r.format %></span><% } %>
+                        <% if (r.semester) { %><span class="badge badge-accent"><%= r.semester %></span><% } %>
+                      </div>
+                      <h3 class="card-title"><a href="/resource/<%= r.slug %>"><%= r.title %></a></h3>
+                      <p style="margin:0;color:var(--text-muted);font-size:0.86rem;">
+                        <%= sanitizePlainText(r.description || '').slice(0, 95) %><%= (r.description || '').length > 95 ? '...' : '' %>
+                      </p>
+                      <div class="card-meta" style="margin-top:auto;">
+                        <span>⬇️ <%= r.downloads || 0 %></span>
+                        <span>👁️ <%= r.views || 0 %></span>
+                        <span>🌐 <%= r.medium || 'English' %></span>
+                        <span>📅 <%= formatDate(r.created_at) %></span>
+                      </div>
+                      <a href="/resource/<%= r.slug %>" class="btn btn-sm btn-primary"><%= t('viewDetails') %></a>
+                    </article>
+                  <% }) %>
                 </div>
-                <h3 class="card-title"><a href="/quiz/<%= qz.slug %>"><%= qz.title %></a></h3>
-                <p style="margin:0;font-size:0.88rem;color:var(--text-muted);"><%= qz.time_limit_min ? qz.time_limit_min + ' min timer' : 'Untimed practice' %></p>
-                <a href="/quiz/<%= qz.slug %>" class="btn btn-sm btn-accent" style="margin-top:auto;"><%= t('attemptQuiz') %></a>
-              </article>
-            <% }) %>
-          </div>
-        <% } %>
-      </div>
-    </section>
-  <% } %>
+              <% } %>
+            </div>
+          <% } %>
 
-  <% if (sec.id === 'latest_posts') { %>
-    <section class="section section-alt">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title"><%= t('latestBlogPosts') %></h2>
-            <p class="section-sub">Announcements, workshop guidelines, and academic tips.</p>
-          </div>
-          <a href="/blog" class="btn btn-sm btn-outline">Visit Blog →</a>
-        </div>
-
-        <% if (latestPosts.length === 0) { %>
-          <div class="empty-state">No blog posts published yet.</div>
-        <% } else { %>
-          <div class="grid grid-3">
-            <% latestPosts.forEach(function(post) { %>
-              <article class="card">
-                <% if (post.cover_url) { %>
-                  <img src="<%= post.cover_url %>" alt="<%= post.title %>" loading="lazy" style="border-radius:8px;height:160px;object-fit:cover;" />
-                <% } %>
-                <div class="card-meta">
-                  <span><%= formatDate(post.published_at || post.created_at) %></span>
-                  <% if (post.category?.name) { %><span class="badge"><%= post.category.name %></span><% } %>
+          <% if (sec.id === 'featured_quizzes') { %>
+            <div class="wp-section-box">
+              <div class="wp-section-heading">
+                <h2><%= t('featuredQuizzes') %></h2>
+                <a href="/quizzes" class="btn btn-sm btn-outline">All Quizzes →</a>
+              </div>
+              <% if (featuredQuizzes.length === 0) { %>
+                <div class="empty-state">No workshop quizzes published yet.</div>
+              <% } else { %>
+                <div class="grid grid-2">
+                  <% featuredQuizzes.forEach(function(qz) { %>
+                    <article class="wp-post-card">
+                      <div class="card-meta">
+                        <% if (qz.course_code) { %><a href="/course/<%= encodeURIComponent(qz.course_code) %>" class="badge"><%= qz.course_code %></a><% } else { %><span class="badge">QUIZ</span><% } %>
+                        <span><%= qz.question_count || 0 %> Qs</span>
+                        <span>⏱️ <%= qz.time_limit_min ? qz.time_limit_min + ' min' : 'Untimed' %></span>
+                      </div>
+                      <h3 class="card-title"><a href="/quiz/<%= qz.slug %>"><%= qz.title %></a></h3>
+                      <a href="/quiz/<%= qz.slug %>" class="btn btn-sm btn-accent" style="margin-top:auto;"><%= t('attemptQuiz') %></a>
+                    </article>
+                  <% }) %>
                 </div>
-                <h3 class="card-title"><a href="/blog/<%= post.slug %>"><%= post.title %></a></h3>
-                <p style="margin:0;color:var(--text-muted);font-size:0.9rem;"><%= post.excerpt || '' %></p>
-                <a href="/blog/<%= post.slug %>" class="btn btn-sm btn-outline" style="margin-top:auto;"><%= t('readMore') %></a>
-              </article>
-            <% }) %>
-          </div>
-        <% } %>
+              <% } %>
+            </div>
+          <% } %>
+
+          <% if (sec.id === 'latest_posts') { %>
+            <div class="wp-section-box">
+              <div class="wp-section-heading">
+                <h2><%= t('latestBlogPosts') %></h2>
+                <a href="/blog" class="btn btn-sm btn-outline">All Posts →</a>
+              </div>
+              <% if (latestPosts.length === 0) { %>
+                <div class="empty-state">No blog posts published yet.</div>
+              <% } else { %>
+                <div style="display:grid;gap:16px;">
+                  <% latestPosts.forEach(function(post) { %>
+                    <article class="wp-post-card">
+                      <div class="card-meta">
+                        <span>📅 <%= formatDate(post.published_at || post.created_at) %></span>
+                        <% if (post.category?.name) { %><span class="badge"><%= post.category.name %></span><% } %>
+                      </div>
+                      <h3 class="card-title" style="font-size:1.18rem;"><a href="/blog/<%= post.slug %>"><%= post.title %></a></h3>
+                      <p style="margin:0;color:var(--text-muted);font-size:0.92rem;"><%= post.excerpt || '' %></p>
+                      <a href="/blog/<%= post.slug %>" class="btn btn-sm btn-outline" style="width:fit-content;"><%= t('readMore') %> →</a>
+                    </article>
+                  <% }) %>
+                </div>
+              <% } %>
+            </div>
+          <% } %>
+
+          <% if (sec.id === 'recent_comments') { %>
+            <div class="wp-section-box">
+              <div class="wp-section-heading">
+                <h2><%= t('recentComments') %></h2>
+              </div>
+              <%- include('../partials/comments-section', { parentType: 'home', parentId: null, comments: recentComments }) %>
+            </div>
+          <% } %>
+
+        <% }) %>
       </div>
-    </section>
-  <% } %>
 
-  <% if (sec.id === 'recent_comments') { %>
-    <section class="section">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title"><%= t('recentComments') %></h2>
-            <p class="section-sub">Recent student feedback and questions from our community.</p>
-          </div>
-        </div>
-
-        <%- include('../partials/comments-section', { parentType: 'home', parentId: null, comments: recentComments }) %>
-      </div>
-    </section>
-  <% } %>
-
-<% }) %>
+      <%- include('../partials/sidebar') %>
+    </div>
+  </div>
+</section>
 
 <%- include('../partials/footer') %>

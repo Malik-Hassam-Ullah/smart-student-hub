@@ -1,0 +1,85 @@
+<aside class="wp-front-sidebar" aria-label="Sidebar widgets">
+  <!-- Widget 1: Search -->
+  <div class="wp-widget">
+    <h3 class="wp-widget-title">🔍 Search Study Hub</h3>
+    <form action="/search" method="GET" style="display:flex;gap:6px;">
+      <input type="text" name="q" placeholder="Course code e.g. 8601..." aria-label="Sidebar search" style="min-height:40px;" />
+      <button type="submit" class="btn btn-primary btn-sm" style="min-height:40px;">Go</button>
+    </form>
+  </div>
+
+  <!-- Widget 2: Student Super-Tools -->
+  <div class="wp-widget">
+    <h3 class="wp-widget-title">🧰 Student Quick Tools</h3>
+    <ul class="wp-widget-list">
+      <li><a href="/tools/cover-page">🖨️ Assignment Cover Page Maker</a></li>
+      <li><a href="/tools/gpa-calculator">🧮 Marks & CGPA Calculator</a></li>
+      <li><a href="/requests">🙋 Request Missing Material</a></li>
+      <li><a href="/quizzes">📝 Workshop Quiz Practice</a></li>
+    </ul>
+  </div>
+
+  <!-- Widget 3: Resource Categories with Counts -->
+  <div class="wp-widget">
+    <h3 class="wp-widget-title">📂 Categories</h3>
+    <ul class="wp-widget-list">
+      <% (resourceCategories || []).forEach(function(cat) { %>
+        <li>
+          <a href="/resources/<%= cat.slug %>"><%= cat.name %></a>
+          <span class="wp-cat-count"><%= (sidebarData?.categoryCounts && sidebarData.categoryCounts[cat.slug]) || 0 %></span>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+
+  <!-- Widget 4: Most Downloaded -->
+  <% if (sidebarData?.popularResources && sidebarData.popularResources.length > 0) { %>
+    <div class="wp-widget">
+      <h3 class="wp-widget-title">🔥 Most Downloaded</h3>
+      <ul class="wp-widget-list">
+        <% sidebarData.popularResources.forEach(function(pr) { %>
+          <li style="flex-direction:column;align-items:flex-start;gap:3px;">
+            <a href="/resource/<%= pr.slug %>" style="font-weight:600;line-height:1.35;"><%= pr.title %></a>
+            <span style="font-size:0.78rem;color:var(--text-muted);">
+              <%= pr.course_code ? pr.course_code + ' • ' : '' %><%= pr.format || 'PDF' %> • ⬇️ <%= pr.downloads || 0 %>
+            </span>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <!-- Widget 5: Programs -->
+  <% if (allPrograms && allPrograms.length > 0) { %>
+    <div class="wp-widget">
+      <h3 class="wp-widget-title">🎓 Programs</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <% allPrograms.forEach(function(prog) { %>
+          <a href="/program/<%= prog.slug %>" class="badge" style="padding:5px 10px;"><%= prog.name %></a>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- Widget 6: Recent Blog Guides -->
+  <% if (sidebarData?.recentPosts && sidebarData.recentPosts.length > 0) { %>
+    <div class="wp-widget">
+      <h3 class="wp-widget-title">📰 Latest Guides</h3>
+      <ul class="wp-widget-list">
+        <% sidebarData.recentPosts.forEach(function(post) { %>
+          <li style="flex-direction:column;align-items:flex-start;gap:2px;">
+            <a href="/blog/<%= post.slug %>" style="font-weight:600;"><%= post.title %></a>
+            <span style="font-size:0.76rem;color:var(--text-muted);"><%= formatDate(post.published_at || post.created_at) %></span>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <!-- Widget 7: Optional Admin Banner Slot -->
+  <% if (siteSettings?.appearance?.ad_slots?.enabled && siteSettings?.appearance?.ad_slots?.sidebar_banner_html) { %>
+    <div class="wp-widget">
+      <%- siteSettings.appearance.ad_slots.sidebar_banner_html %>
+    </div>
+  <% } %>
+</aside>

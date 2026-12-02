@@ -375,6 +375,56 @@ async function getPublicPlatformStats() {
   }
 }
 
+async function getSidebarWidgetsData() {
+  const cached = cache.get('sidebar:widgets');
+  if (cached) return cached;
+  try {
+    const admin = getSupabaseAdmin();
+    const [{ data: popularResources }, { data: allResCats }, { data: recentComments }, { data: recentPosts }] = await Promise.all([
+      admin
+        .from('resources')
+        .select('id, title, slug, course_code, format, downloads')
+        .eq('status', 'published')
+        .order('downloads', { ascending: false })
+        .limit(5),
+      admin
+        .from('resources')
+        .select('category')
+        .eq('status', 'published'),
+      admin
+        .from('comments')
+        .select('id, name, body, created_at')
+        .eq('status', 'approved')
+        .order('created_at', { ascending: false })
+        .limit(4),
+      admin
+        .from('posts')
+        .select('id, title, slug, published_at, created_at')
+        .eq('status', 'published')
+        .order('published_at', { ascending: false })
+        .limit(4),
+    ]);
+
+    const categoryCounts = {};
+    for (const r of allResCats || []) {
+      categoryCounts[r.category] = (categoryCounts[r.category] || 0) + 1;
+    }
+
+    return cache.set(
+      'sidebar:widgets',
+      {
+        popularResources: popularResources || [],
+        categoryCounts,
+        recentComments: recentComments || [],
+        recentPosts: recentPosts || [],
+      },
+      60_000
+    );
+  } catch {
+    return { popularResources: [], categoryCounts: {}, recentComments: [], recentPosts: [] };
+  }
+}
+
 module.exports = {
   autocompleteSearch,
   logSearchQuery,
@@ -394,4 +444,5 @@ module.exports = {
   deleteAnnouncement,
   checkBrokenResourceLinks,
   getPublicPlatformStats,
+  getSidebarWidgetsData,
 };

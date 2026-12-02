@@ -199,6 +199,7 @@ router.get('/resource/:slug', async (req, res, next) => {
     if (!resource) {
       return res.status(404).render('public/404', { title: 'Resource Not Found' });
     }
+    res.locals.adminEditUrl = `/admin/resources/${resource.id}/edit`;
 
     if (resource.status === 'published') {
       resourceService.incrementView(resource.id).catch(() => {});
@@ -313,6 +314,7 @@ router.get('/quiz/:slug', async (req, res, next) => {
     if (!quiz) {
       return res.status(404).render('public/404', { title: 'Quiz Not Found' });
     }
+    res.locals.adminEditUrl = `/admin/quizzes/${quiz.id}/edit`;
 
     const [questions, leaderboard, bookmarked] = await Promise.all([
       quizService.getQuestionsForAttempt(quiz.id),
@@ -401,6 +403,7 @@ router.get('/blog/:slug', async (req, res, next) => {
     const canPreview = Boolean(req.user && ['admin', 'editor'].includes(req.user.role));
     const post = await postService.getPostBySlug(req.params.slug, canPreview);
     if (!post) return res.status(404).render('public/404', { title: 'Post Not Found' });
+    res.locals.adminEditUrl = `/admin/posts/${post.id}/edit`;
 
     const [related, commentsData] = await Promise.all([
       postService.getRelatedPosts(post, 3),
