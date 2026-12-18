@@ -1,0 +1,44 @@
+<%
+  const isPost = kind === 'blog';
+  const isQuiz = kind === 'quiz';
+  const href = '/' + kind + '/' + item.slug;
+  const picture = isPost ? item.cover_url : item.thumbnail_url;
+  const category = isPost ? item.category?.name : isQuiz ? t('quizzes') : resourceCategories.find(c => c.slug === item.category)?.name;
+  const symbol = (name, size = 16) => include('./icon', {name, size});
+  const action = isPost ? t('readMore') : isQuiz ? t('attemptQuiz') : t('viewDetails');
+  const titleUr = /^[^a-zA-Z]*[\u0600-\u06FF]/.test(item.title);
+%>
+<article class="entry entry-<%= kind %>">
+  <% if (picture) { %>
+    <a tabindex="-1" aria-hidden="true" class="entry-cover" href="<%= href %>"><img src="<%= picture %>" alt="" loading="lazy"></a>
+  <% } %>
+  <div class="entry-body">
+    <div class="entry-meta">
+      <% if (item.course_code) { %>
+        <a class="code-link" href="/course/<%= encodeURIComponent(item.course_code) %>"><%= item.course_code %></a>
+      <% } %>
+      <% if (category) { %><span><%= category %></span><% } %>
+      <% if (!isQuiz && !isPost && item.format) { %><span><%= item.format %></span><% } %>
+      <% if (isPost) { %><time><%= formatDate(item.published_at || item.created_at) %></time><% } %>
+    </div>
+    <h3 class="entry-title <%= titleUr ? 'urdu-text' : '' %>"><a href="<%= href %>"><%= item.title %></a></h3>
+    <% if (isPost && item.excerpt) { %>
+      <p dir="auto" class="<%= hasUrduScript(item.excerpt) ? 'urdu-text' : '' %>"><%= item.excerpt %></p>
+    <% } else if (isQuiz && item.description) { %>
+      <p dir="auto"><%= sanitizePlainText(item.description) %></p>
+    <% } else if (!isPost && !isQuiz) { %>
+      <p><%= [item.program?.name,item.semester,item.assignment_no,item.medium].filter(Boolean).join(' · ') %></p>
+    <% } %>
+    <div class="entry-end">
+      <% if (isQuiz) { %>
+        <span><%- symbol('clipboard') %> <%= item.question_count ?? '–' %> questions</span>
+        <span><%- symbol('clock') %> <%= item.time_limit_min ? item.time_limit_min + ' min' : 'Untimed' %></span>
+        <% if (item.pass_percent) { %><span><%= item.pass_percent %>% to pass</span><% } %>
+      <% } else if (!isPost) { %>
+        <span><%- symbol('download') %> <%= (item.downloads || 0).toLocaleString('en') %> downloads</span>
+        <% if (item.views != null) { %><span><%- symbol('eye') %> <%= item.views.toLocaleString('en') %></span><% } %>
+      <% } %>
+      <a href="<%= href %>"><%= action %> <%- symbol('arrow-right',17) %></a>
+    </div>
+  </div>
+</article>

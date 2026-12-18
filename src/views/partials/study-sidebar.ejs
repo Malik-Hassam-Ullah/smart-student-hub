@@ -1,0 +1,36 @@
+<aside class="study-sidebar">
+  <% if (locals.showPrograms && allPrograms.length) { %>
+    <section class="widget">
+      <h2><%- include('./icon',{name:'graduation-cap',size:22}) %> <%= lang === 'ur' ? 'پروگرام منتخب کریں' : 'Browse by program' %></h2>
+      <nav aria-label="Programs">
+        <% for (const program of allPrograms) { %>
+          <a href="/program/<%= program.slug %>"><%= program.name %> <%- include('./icon',{name:'arrow-right',size:15}) %></a>
+        <% } %>
+      </nav>
+    </section>
+  <% } %>
+  <% if (locals.showCategories) { %>
+    <section class="widget">
+      <h2><%- include('./icon',{name:'book-open',size:20}) %> <%= t('resources') %></h2>
+      <nav aria-label="Resource categories">
+        <a href="/resources/all" <%= currentPath === '/resources/all' ? 'aria-current=page' : '' %>>All resources</a>
+        <% for (const c of resourceCategories) { %>
+          <a href="/resources/<%= c.slug %>" <%= currentPath === '/resources/' + c.slug ? 'aria-current=page' : '' %>><%= lang === 'ur' ? c.name_ur : c.name %> <%- include('./icon',{name:'arrow-right',size:15}) %></a>
+        <% } %>
+      </nav>
+    </section>
+  <% } %>
+  <% if (locals.showTools) { %>
+    <section class="widget">
+      <h2><%- include('./icon',{name:'layers',size:20}) %> Student tools</h2>
+      <nav aria-label="Student tools">
+        <a href="/tools/cover-page">Assignment cover page</a>
+        <a href="/tools/gpa-calculator">Marks & CGPA calculator</a>
+        <a href="/requests">Request study material</a>
+      </nav>
+    </section>
+  <% } %>
+  <% if (siteSettings.appearance?.ad_slots?.enabled && siteSettings.appearance.ad_slots.sidebar_banner_html) { %>
+    <div class="widget"><%- siteSettings.appearance.ad_slots.sidebar_banner_html %></div>
+  <% } %>
+</aside>

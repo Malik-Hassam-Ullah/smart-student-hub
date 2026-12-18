@@ -81,10 +81,13 @@
 
         <div style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;">
           <span style="font-size:12px;color:#50575e;">Quick add:</span>
-          <% resourceCategories.slice(0, 4).forEach(function(c) { %>
+          <% resourceCategories.forEach(function(c) { %>
             <button type="button" class="wp-btn js-quick-menu" data-label="<%= c.name %>" data-url="/resources/<%= c.slug %>"><%= c.name %></button>
           <% }) %>
-          <% pages.forEach(function(pg) { %>
+          <% allPrograms.forEach(function(p) { %>
+            <button type="button" class="wp-btn js-quick-menu" data-label="<%= p.name %>" data-url="/program/<%= p.slug %>"><%= p.name %></button>
+          <% }) %>
+          <% pages.filter(pg => pg.status === 'published').forEach(function(pg) { %>
             <button type="button" class="wp-btn js-quick-menu" data-label="<%= pg.title %>" data-url="<%= pg.slug === 'about' ? '/about' : '/page/' + pg.slug %>"><%= pg.title %></button>
           <% }) %>
         </div>

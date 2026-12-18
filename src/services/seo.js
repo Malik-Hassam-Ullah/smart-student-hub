@@ -1,6 +1,6 @@
 const { env } = require('../config/env');
 const { getSupabaseAdmin } = require('../config/supabase');
-const { RESOURCE_CATEGORIES } = require('../config/constants');
+const { getCategories } = require('./settings');
 const cache = require('../utils/cache');
 
 function escapeXml(str) {
@@ -29,7 +29,7 @@ async function generateSitemapXml(baseUrl = env.APP_URL) {
     { loc: `${cleanBase}/contact`, priority: '0.5', changefreq: 'monthly' },
   ];
 
-  for (const cat of RESOURCE_CATEGORIES) {
+  for (const cat of await getCategories('resource')) {
     urls.push({ loc: `${cleanBase}/resources/${cat.slug}`, priority: '0.9', changefreq: 'daily' });
   }
 

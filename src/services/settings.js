@@ -198,6 +198,13 @@ async function getCategories(type = null) {
     if (type) query = query.eq('type', type);
     const { data, error } = await query;
     if (!error && data && data.length > 0) {
+      if (type === 'resource') {
+        const rows = new Map(data.map(row => [row.slug, row]));
+        const defaults = RESOURCE_CATEGORIES.map(cat => ({ ...cat, ...rows.get(cat.slug), builtIn: true }));
+        const custom = data.filter(row => !defaults.some(cat => cat.slug === row.slug))
+          .map(row => ({ ...row, name_ur: row.name }));
+        return cache.set(cacheKey, [...defaults, ...custom], 60_000);
+      }
       return cache.set(cacheKey, data, 60_000);
     }
   } catch {
@@ -205,7 +212,7 @@ async function getCategories(type = null) {
   }
 
   if (type === 'resource' || !type) {
-    const fallback = RESOURCE_CATEGORIES.map((c, idx) => ({ id: c.slug, type: 'resource', ...c, sort_order: idx + 1 }));
+    const fallback = RESOURCE_CATEGORIES.map((c, idx) => ({ type: 'resource', ...c, builtIn: true, sort_order: idx + 1 }));
     if (type === 'resource') return fallback;
   }
   return [];

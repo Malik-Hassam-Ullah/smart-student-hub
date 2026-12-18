@@ -22,7 +22,7 @@
         <div class="wp-form-field">
           <label>Page Content</label>
           <div id="quillPageEditor" style="height:340px;background:#fff;"><%- page.content || '' %></div>
-          <textarea name="content" id="hiddenPageContent" style="display:none;"><%- page.content || '' %></textarea>
+          <textarea class="wp-textarea" dir="auto" name="content" id="hiddenPageContent" style="display:none;"><%= page.content || '' %></textarea>
         </div>
       </div>
     </div>

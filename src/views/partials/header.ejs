@@ -1,141 +1,94 @@
 <%- include('./head') %>
-
-<% if (currentUser && ['admin', 'editor'].includes(currentUser.role)) { %>
-  <!-- WordPress Frontend Admin Bar (visible only to logged-in Admin/Editor) -->
-  <div class="wp-front-adminbar no-print" role="region" aria-label="WordPress Admin Bar">
-    <div class="container wp-front-adminbar-inner">
-      <div class="wp-ab-left">
-        <a href="/admin">⚙️ <strong>Dashboard</strong></a>
-        <a href="/admin/resources/new">+ Resource</a>
-        <a href="/admin/quizzes/new">+ Quiz</a>
-        <a href="/admin/posts/new">+ Post</a>
-        <% if (typeof adminEditUrl !== 'undefined' && adminEditUrl) { %>
-          <a href="<%= adminEditUrl %>" style="background:#2271b1;color:#fff;padding:2px 9px;border-radius:3px;">✏️ Edit This Page</a>
-        <% } %>
-        <a href="/admin/appearance">🎨 Customize Menus</a>
-      </div>
-      <div class="wp-ab-right">
-        <span>Howdy, <strong><%= currentUser.full_name %></strong></span>
-        <form action="/logout" method="POST" style="margin:0;display:inline;">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-          <button type="submit" class="wp-ab-btn">Log Out</button>
-        </form>
-      </div>
+<%
+  const brandName = siteSettings?.general?.site_name || 'Study Hub';
+  const accountName = currentUser?.full_name?.trim() || currentUser?.email || t('profile');
+  const initials = accountName.split(/\s+/).slice(0,2).map(word => Array.from(word)[0]).join('').toUpperCase();
+  const staff = ['admin','editor'].includes(currentUser?.role);
+  const navIcon = (name, size = 18) => include('./icon', {name, size});
+  const menuItems = siteMenus?.header || [];
+%>
+<% if (staff) {
+  const entity = currentPath.startsWith('/resource/') ? ['resources', locals.resource] :
+    currentPath.startsWith('/quiz/') ? ['quizzes', locals.quiz] :
+    currentPath.startsWith('/blog/') ? ['posts', locals.post] :
+    (currentPath === '/about' || currentPath.startsWith('/page/')) ? ['pages', locals.page] : null;
+%>
+  <div class="staff-strip no-print">
+    <div class="container">
+      <a href="/admin"><%- navIcon('settings',15) %> Dashboard</a>
+      <a href="/admin/resources/new">+ New resource</a>
+      <% if (entity?.[1]?.id) { %><a href="/admin/<%= entity[0] %>/<%= entity[1].id %>/edit"><%- navIcon('edit',14) %> Edit this page</a><% } %>
+      <a class="customize" href="/admin/appearance">Customize</a>
     </div>
   </div>
 <% } %>
-
-<!-- WordPress Top Utility Strip -->
-<div class="wp-topbar no-print">
-  <div class="container wp-topbar-inner">
-    <div class="wp-topbar-left">
-      <span>📅 <%= new Date().toLocaleDateString('en-PK', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' }) %></span>
-      <span class="wp-topbar-sep">•</span>
-      <a href="/about"><%= t('about') %></a>
-      <a href="/contact"><%= t('contact') %></a>
-      <a href="/tools/cover-page">Cover Page Maker</a>
-      <a href="/tools/gpa-calculator">GPA Calculator</a>
-      <a href="/requests">Request Code</a>
-    </div>
-    <div class="wp-topbar-right">
-      <a href="/lang/<%= lang === 'ur' ? 'en' : 'ur' %>" title="Switch Language">🌐 <%= t('langSwitch') %></a>
-      <button type="button" id="themeToggle" class="wp-topbar-btn" title="<%= t('darkMode') %>">🌓 Theme</button>
-      <% if (currentUser) { %>
-        <a href="/profile">👤 <%= currentUser.full_name || t('profile') %></a>
-      <% } else { %>
-        <a href="/login"><%= t('login') %></a>
-        <a href="/register"><%= t('register') %></a>
-      <% } %>
-    </div>
-  </div>
-</div>
-
-<!-- WordPress Main Masthead (Logo + Header Search / Banner) -->
-<header class="site-header wp-masthead">
-  <div class="container wp-masthead-inner">
+<header class="site-header">
+  <div class="container header-inner">
     <a class="brand" href="/">
       <% if (siteSettings?.appearance?.logo_url) { %>
-        <img src="<%= siteSettings.appearance.logo_url %>" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %>" class="brand-custom-img" />
+        <img src="<%= siteSettings.appearance.logo_url %>" alt="" class="brand-custom-img" />
       <% } else { %>
-        <img src="/img/logo-mark.svg" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %> Crest" class="brand-emblem" width="46" height="46" />
+        <img src="/img/mark.svg" alt="" width="40" height="40" class="brand-emblem">
       <% } %>
-      <span class="brand-text">
-        <span class="brand-name"><%= siteSettings?.general?.site_name || 'Study Hub' %></span>
-        <span class="brand-sub">Pakistan Education Portal</span>
-      </span>
+      <span class="brand-name"><% if (brandName === 'Study Hub') { %>Study <b>Hub</b><% } else { %><%= brandName %><% } %></span>
     </a>
 
-    <form class="wp-header-search" action="/search" method="GET" role="search">
-      <input type="text" name="q" placeholder="Search course code (e.g. 8601) or title..." aria-label="Header search" />
-      <button type="submit" class="btn btn-primary btn-sm">🔍 Search</button>
-    </form>
+    <nav class="main-nav" aria-label="Main navigation">
+      <% menuItems.forEach(function(item) { %>
+        <a href="<%= item.url %>" target="<%= item.target || '_self' %>" <%= (currentPath === item.url || (item.url === '/quizzes' && currentPath.startsWith('/quiz/')) || (item.url === '/blog' && currentPath.startsWith('/blog/'))) ? 'aria-current=page' : '' %>><%= item.label %></a>
+      <% }) %>
+    </nav>
 
     <div class="header-actions">
-      <% if (currentUser && ['admin', 'editor'].includes(currentUser.role)) { %>
-        <a href="/admin" class="btn btn-sm btn-accent">⚙️ <%= t('adminPanel') %></a>
-      <% } else if (currentUser) { %>
-        <a href="/profile" class="btn btn-sm btn-outline">📁 Study Folder</a>
-      <% } else { %>
-        <a href="/register" class="btn btn-sm btn-primary auth-links-desktop"><%= t('register') %></a>
-      <% } %>
-      <button type="button" id="navToggle" class="icon-btn nav-toggle" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open menu">☰</button>
+      <a href="/search" class="icon-btn" title="<%= t('search') %>" aria-label="<%= t('search') %>"><%- include('./icon',{name:'search'}) %></a>
+      <a href="/lang/<%= lang === 'ur' ? 'en' : 'ur' %>" class="icon-btn" title="Switch Language"><%= t('langSwitch') %></a>
+      <button type="button" id="themeToggle" class="icon-btn" title="<%= t('darkMode') %>" aria-label="<%= t('darkMode') %>">
+        <svg class="moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.7 14.1A9 9 0 0 1 9.9 3.3a9 9 0 1 0 10.8 10.8Z"/></svg>
+        <%- navIcon('sun-moon',20) %>
+      </button>
+
+      <div class="auth-links-desktop">
+        <% if (currentUser) { %>
+          <% if (staff) { %>
+            <a href="/admin" class="btn btn-sm btn-primary admin-link">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1.3"/><rect x="12" y="2" width="6" height="6" rx="1.3"/><rect x="2" y="12" width="6" height="6" rx="1.3"/><rect x="12" y="12" width="6" height="6" rx="1.3"/></svg>
+              <%= t('adminPanel') %>
+            </a>
+          <% } %>
+          <details class="account-menu">
+            <summary aria-label="<%= t('profile') %> · <%= accountName %>" title="<%= accountName %>">
+              <span class="user-avatar"><% if (currentUser.avatar_url) { %><img src="<%= currentUser.avatar_url %>" alt="" /><% } else { %><%= initials %><% } %></span>
+              <%- navIcon('chevron-down',15) %>
+            </summary>
+            <div class="account-options">
+              <strong dir="auto"><%= accountName %></strong>
+              <a href="/profile"><%- navIcon('user',17) %><%= t('profile') %></a>
+              <form action="/logout" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg><%= t('logout') %></button>
+              </form>
+            </div>
+          </details>
+        <% } else { %>
+          <a href="/login" class="login-link"><%= t('login') %></a>
+          <a href="/register" class="btn btn-sm btn-primary"><%= t('register') %></a>
+        <% } %>
+      </div>
+
+      <button type="button" id="navToggle" class="icon-btn nav-toggle" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open menu"><%- include('./icon',{name:'menu'}) %></button>
     </div>
   </div>
 
-  <!-- WordPress Full-Width Primary Navigation Bar with Dropdowns -->
-  <nav class="wp-primary-nav" aria-label="Main navigation">
-    <div class="container wp-nav-inner">
-      <ul class="wp-nav-list">
-        <% (siteMenus?.header || []).forEach(function(item) { %>
-          <li><a href="<%= item.url %>" target="<%= item.target || '_self' %>" class="<%= currentPath === item.url ? 'active' : '' %>"><%= item.label %></a></li>
-        <% }) %>
-        <li class="wp-nav-dropdown">
-          <a href="/resources/all">Resources ▾</a>
-          <ul class="wp-nav-submenu">
-            <% (resourceCategories || []).forEach(function(c) { %>
-              <li><a href="/resources/<%= c.slug %>"><%= c.name %></a></li>
-            <% }) %>
-          </ul>
-        </li>
-        <li class="wp-nav-dropdown">
-          <a href="/resources/all">Programs ▾</a>
-          <ul class="wp-nav-submenu">
-            <% (allPrograms || []).forEach(function(p) { %>
-              <li><a href="/program/<%= p.slug %>"><%= p.name %></a></li>
-            <% }) %>
-          </ul>
-        </li>
-        <li class="wp-nav-dropdown">
-          <a href="/tools/cover-page">Student Tools ▾</a>
-          <ul class="wp-nav-submenu">
-            <li><a href="/tools/cover-page">🖨️ Assignment Cover Page</a></li>
-            <li><a href="/tools/gpa-calculator">🧮 Marks & CGPA Calculator</a></li>
-            <li><a href="/requests">🙋 Request Missing Material</a></li>
-          </ul>
-        </li>
-      </ul>
-    </div>
-  </nav>
-
-  <!-- Mobile Drawer -->
   <div id="mobileDrawer" class="mobile-drawer">
-    <form action="/search" method="GET" style="display:flex;gap:6px;margin-bottom:10px;">
-      <input type="text" name="q" placeholder="Search code or title..." style="min-height:40px;" />
-      <button type="submit" class="btn btn-primary btn-sm">Go</button>
-    </form>
-    <% (siteMenus?.header || []).forEach(function(item) { %>
-      <a href="<%= item.url %>" target="<%= item.target || '_self' %>"><%= item.label %></a>
+    <% menuItems.forEach(function(item) { %>
+      <a href="<%= item.url %>" target="<%= item.target || '_self' %>" <%= currentPath === item.url ? 'aria-current=page' : '' %>><%= item.label %></a>
     <% }) %>
-    <a href="/resources/all">📚 All 9 Categories</a>
-    <a href="/tools/cover-page">🖨️ Cover Page Generator</a>
-    <a href="/tools/gpa-calculator">🧮 Marks & CGPA Calculator</a>
-    <a href="/requests">🙋 Request Missing Course</a>
     <hr style="border:0;border-top:1px solid var(--border);margin:10px 0;" />
     <% if (currentUser) { %>
-      <% if (['admin', 'editor'].includes(currentUser.role)) { %>
-        <a href="/admin">⚙️ <%= t('adminPanel') %></a>
+      <% if (staff) { %>
+        <a href="/admin"><%- navIcon('settings') %> <%= t('adminPanel') %></a>
       <% } %>
-      <a href="/profile">👤 <%= currentUser.full_name || t('profile') %></a>
+      <a href="/profile"><%- navIcon('user') %> <%= accountName %></a>
       <form action="/logout" method="POST" style="margin-top:8px;">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
         <button type="submit" class="btn btn-outline" style="width:100%;"><%= t('logout') %></button>

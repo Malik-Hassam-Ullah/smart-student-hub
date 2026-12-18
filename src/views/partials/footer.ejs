@@ -1,73 +1,50 @@
 </main>
+<% const general = siteSettings.general; %>
 <footer class="site-footer">
   <div class="container">
-    <div class="footer-grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));">
+    <div class="footer-grid">
       <div>
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
-          <img src="<%= siteSettings?.appearance?.logo_url || '/img/logo-mark.svg' %>" alt="<%= siteSettings?.general?.site_name || 'Study Hub' %>" style="width:46px;height:46px;object-fit:contain;" />
-          <div>
-            <h3 style="margin:0;color:#fff;font-size:1.3rem;font-weight:800;"><%= siteSettings?.general?.site_name || 'Study Hub' %></h3>
-            <span style="font-size:0.75rem;color:#fbbf24;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Free Study Portal</span>
-          </div>
-        </div>
-        <p style="max-width:360px;color:#94a3b8;"><%= siteSettings?.general?.footer_text || '' %></p>
-        <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
-          <% if (siteSettings?.general?.social_facebook) { %><a href="<%= siteSettings.general.social_facebook %>" target="_blank" rel="noopener">Facebook</a><% } %>
-          <% if (siteSettings?.general?.social_youtube) { %><a href="<%= siteSettings.general.social_youtube %>" target="_blank" rel="noopener">YouTube</a><% } %>
-          <% if (siteSettings?.general?.social_whatsapp) { %><a href="<%= siteSettings.general.social_whatsapp %>" target="_blank" rel="noopener">WhatsApp Channel</a><% } %>
+        <a class="footer-brand" href="/"><img width="40" height="40" src="<%= siteSettings.appearance?.logo_url || '/img/mark.svg' %>" alt=""><%= general.site_name %></a>
+        <p><%= general.footer_text %></p>
+        <div class="footer-social">
+        <% for (const [key,label] of [['social_facebook','Facebook'],['social_youtube','YouTube'],['social_whatsapp','WhatsApp']]) { if (general[key]) { %>
+          <a href="<%= general[key] %>" target="_blank" rel="noopener"><%= label %></a>
+        <% }} %>
         </div>
       </div>
-
+      <nav aria-label="Student links">
+        <h3>Study tools</h3>
+        <a href="/resources/all">Resource library</a>
+        <a href="/quizzes">Workshop quizzes</a>
+        <a href="/tools/cover-page">Cover page maker</a>
+        <a href="/tools/gpa-calculator">CGPA calculator</a>
+        <a href="/requests">Request material</a>
+      </nav>
+      <nav aria-label="Quick links">
+        <h3>Quick links</h3>
+        <% for (const item of siteMenus.footer || []) { %>
+          <a href="<%= item.url %>" target="<%= item.target || '_self' %>"><%= item.label %></a>
+        <% } %>
+      </nav>
       <div>
-        <h4 style="margin-top:0;color:#fff;">Study Categories</h4>
-        <ul style="list-style:none;padding:0;margin:0;display:grid;gap:7px;">
-          <% (resourceCategories || []).slice(0, 6).forEach(function(c) { %>
-            <li><a href="/resources/<%= c.slug %>"><%= c.name %></a></li>
-          <% }) %>
-        </ul>
-      </div>
-
-      <div>
-        <h4 style="margin-top:0;color:#fff;">Quick Links & Tools</h4>
-        <ul style="list-style:none;padding:0;margin:0;display:grid;gap:7px;">
-          <% (siteMenus?.footer || []).forEach(function(item) { %>
-            <li><a href="<%= item.url %>" target="<%= item.target || '_self' %>"><%= item.label %></a></li>
-          <% }) %>
-          <li><a href="/tools/cover-page">Cover Page Generator</a></li>
-          <li><a href="/tools/gpa-calculator">Marks & CGPA Calculator</a></li>
-        </ul>
-      </div>
-
-      <div>
-        <h4 style="margin-top:0;color:#fff;">Contact</h4>
-        <p style="margin:0 0 6px;">📧 <%= siteSettings?.general?.email || 'support@studyhub.pk' %></p>
-        <p style="margin:0 0 6px;">📞 <%= siteSettings?.general?.phone || '' %></p>
-        <p style="margin:0;">📍 <%= siteSettings?.general?.address || 'Pakistan' %></p>
+        <h3>Contact</h3>
+        <% if (general.email) { %><a href="mailto:<%= general.email %>"><%- include('./icon',{name:'mail',size:17}) %> <%= general.email %></a><% } %>
+        <% if (general.phone) { %><a href="tel:<%= general.phone %>"><%- include('./icon',{name:'phone',size:17}) %> <%= general.phone %></a><% } %>
+        <% if (general.address) { %><span><%- include('./icon',{name:'map-pin',size:17}) %> <%= general.address %></span><% } %>
       </div>
     </div>
-
     <div class="footer-bottom">
-      <span>&copy; <%= new Date().getFullYear() %> <%= siteSettings?.general?.site_name || 'Study Hub' %>. All rights reserved.</span>
-      <span>Built for Pakistani Students</span>
+      <span>© <%= new Date().getFullYear() %> <%= general.site_name %></span>
+      <% if (locals.localPreview) { %><span>Local preview · Sample materials · Changes stay on this computer</span><% } %>
+      <a href="#mainContent">Back to top ↑</a>
     </div>
   </div>
 </footer>
-
-<% if (siteSettings?.general?.whatsapp) { %>
-  <a
-    class="whatsapp-fab"
-    href="https://wa.me/<%= siteSettings.general.whatsapp %>"
-    target="_blank"
-    rel="noopener noreferrer"
-    title="Chat on WhatsApp"
-    aria-label="Chat on WhatsApp"
-  >💬</a>
+<% if (general.whatsapp) { %>
+  <a class="whatsapp-fab" href="https://wa.me/<%= general.whatsapp %>" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><%- include('./icon',{name:'message-circle',size:25}) %></a>
 <% } %>
-
 <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 <script src="/js/main.js" defer></script>
-<% if (siteSettings?.scripts?.footer_scripts) { %>
-  <%- siteSettings.scripts.footer_scripts %>
-<% } %>
+<% if (siteSettings.scripts?.footer_scripts) { %><%- siteSettings.scripts.footer_scripts %><% } %>
 </body>
 </html>

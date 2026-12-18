@@ -304,9 +304,18 @@ async function updateQuiz(id, payload, userId = null) {
   return data;
 }
 
+function validateQuestions(questions) {
+  questions.forEach((q, index) => {
+    const key = String(q?.correct || '').toLowerCase();
+    if (!/^[abcd]$/.test(key) || ![q.question, q.option_a, q.option_b, q['option_' + key]].every(sanitizePlainText)) {
+      throw new Error('Question ' + (index + 1) + ' needs text, options A and B, and a filled correct option.');
+    }
+  });
+}
+
 async function saveQuizQuestions(quizId, questionsList, userId = null) {
   const admin = getSupabaseAdmin();
-  await admin.from('questions').delete().eq('quiz_id', quizId);
+  validateQuestions(questionsList);
 
   const validRows = (questionsList || [])
     .map((q, idx) => ({
@@ -324,8 +333,15 @@ async function saveQuizQuestions(quizId, questionsList, userId = null) {
     }))
     .filter((q) => q.question && q.option_a && q.option_b);
 
+  // Only retire the previous set once its replacement has been stored.
+  const { data: previous, error: readError } = await admin.from('questions').select('id').eq('quiz_id', quizId);
+  if (readError) throw readError;
   if (validRows.length > 0) {
     const { error } = await admin.from('questions').insert(validRows);
+    if (error) throw error;
+  }
+  if (previous.length) {
+    const { error } = await admin.from('questions').delete().eq('quiz_id', quizId).in('id', previous.map(row => row.id));
     if (error) throw error;
   }
 
@@ -396,6 +412,7 @@ async function checkSingleQuestion({ quizId, questionId, selected = '' }) {
 }
 
 module.exports = {
+  validateQuestions,
   listQuizzes,
   getQuizBySlug,
   getQuizById,

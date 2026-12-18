@@ -12,7 +12,6 @@ const { generalLimiter } = require('./middleware/rateLimit');
 const { attachUser } = require('./middleware/auth');
 const { notFoundHandler, errorHandler } = require('./middleware/errors');
 const settingsService = require('./services/settings');
-const upgradesService = require('./services/upgrades');
 const { getTranslator, hasUrduScript } = require('./utils/i18n');
 const { extractYouTubeId, sanitizePlainText } = require('./utils/sanitize');
 
@@ -100,23 +99,20 @@ function createApp() {
     };
 
     try {
-      const [siteSettings, siteMenus, allPrograms, sidebarData] = await Promise.all([
+      const [siteSettings, siteMenus, allPrograms, categories] = await Promise.all([
         settingsService.getAllSettings(),
         settingsService.getMenus(),
         settingsService.getPrograms(),
-        req.path.startsWith('/admin') || req.path.startsWith('/api')
-          ? Promise.resolve(null)
-          : upgradesService.getSidebarWidgetsData(),
+        settingsService.getCategories('resource'),
       ]);
       res.locals.siteSettings = siteSettings;
       res.locals.siteMenus = siteMenus;
       res.locals.allPrograms = allPrograms || [];
-      res.locals.sidebarData = sidebarData || { popularResources: [], categoryCounts: {}, recentComments: [], recentPosts: [] };
+      res.locals.resourceCategories = categories;
     } catch {
       res.locals.siteSettings = settingsService.DEFAULT_SETTINGS;
       res.locals.siteMenus = settingsService.DEFAULT_MENUS;
       res.locals.allPrograms = [];
-      res.locals.sidebarData = { popularResources: [], categoryCounts: {}, recentComments: [], recentPosts: [] };
     }
     next();
   });

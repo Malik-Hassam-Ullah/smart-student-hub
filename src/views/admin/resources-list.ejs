@@ -86,7 +86,7 @@
                 <a href="/resource/<%= r.slug %>" target="_blank">View</a>
               </div>
             </td>
-            <td><%= r.category %></td>
+            <td><%= resourceCategories.find(c => c.slug === r.category)?.name || r.category %></td>
             <td><%= r.course_code || '—' %></td>
             <td><%= r.program?.name || '—' %></td>
             <td>⬇️ <%= r.downloads || 0 %> / 👁️ <%= r.views || 0 %></td>

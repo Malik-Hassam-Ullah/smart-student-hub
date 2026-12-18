@@ -20,14 +20,14 @@
             <% if (resource.program?.name) { %><span class="badge"><%= resource.program.name %></span><% } %>
           </div>
 
-          <h1 class="<%= hasUrduScript(resource.title) ? 'urdu-text' : '' %>" style="margin:6px 0 8px;font-size:1.75rem;line-height:1.3;"><%= resource.title %></h1>
+          <h1 class="<%= hasUrduScript(resource.title) ? 'urdu-text' : '' %>"><%= resource.title %></h1>
 
           <div class="card-meta">
-            <span>⬇️ <strong id="dlCount"><%= resource.downloads || 0 %></strong> downloads</span>
-            <span>👁️ <%= resource.views || 0 %> views</span>
-            <span>🌐 <%= resource.medium || 'English' %></span>
-            <% if (resource.file_size_label) { %><span>📦 <%= resource.file_size_label %></span><% } %>
-            <span>📅 Updated <%= formatDate(resource.updated_at || resource.created_at) %></span>
+            <span><%- include('../partials/icon',{name:'download',size:16}) %> <strong id="dlCount"><%= resource.downloads || 0 %></strong> downloads</span>
+            <span><%- include('../partials/icon',{name:'eye',size:16}) %> <%= resource.views || 0 %> views</span>
+            <span><%- include('../partials/icon',{name:'globe',size:16}) %> <%= resource.medium || 'English' %></span>
+            <% if (resource.file_size_label) { %><span><%- include('../partials/icon',{name:'folder',size:16}) %> <%= resource.file_size_label %></span><% } %>
+            <span><%- include('../partials/icon',{name:'calendar',size:16}) %> Updated <%= formatDate(resource.updated_at || resource.created_at) %></span>
           </div>
 
           <% if (youtubeId) { %>
@@ -49,40 +49,41 @@
 
           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
             <% if (resource.file_url) { %>
-              <a href="/download/<%= resource.slug %>" class="btn btn-primary">⬇️ <%= t('downloadNow') %></a>
-              <button type="button" id="togglePreviewBtn" class="btn btn-outline">👁️ Preview File</button>
+              <a href="/download/<%= resource.slug %>" class="btn btn-primary"><%- include('../partials/icon',{name:'download',size:16}) %> <%= t('downloadNow') %></a>
+              <button type="button" id="togglePreviewBtn" class="btn btn-outline"><%- include('../partials/icon',{name:'eye',size:16}) %> Preview File</button>
             <% } %>
             <% if (resource.video_url && !youtubeId) { %>
-              <a href="<%= resource.video_url %>" target="_blank" rel="noopener noreferrer" class="btn btn-accent">🎬 Open Video / Slides</a>
+              <a href="<%= resource.video_url %>" target="_blank" rel="noopener noreferrer" class="btn btn-accent"><%- include('../partials/icon',{name:'video',size:16}) %> Open Video / Slides</a>
             <% } %>
             <button type="button" class="btn btn-outline" data-bookmark-id="<%= resource.id %>" data-bookmark-type="resource">
               <%= bookmarked ? '★ Saved in Study Folder' : '☆ Save to Study Folder' %>
             </button>
             <a
               class="btn btn-whatsapp"
-              href="https://wa.me/?text=<%= encodeURIComponent(`📚 ${resource.title}${resource.course_code ? ' (Code: ' + resource.course_code + ')' : ''}\nDownload free on Study Hub:\n${canonicalUrl}`) %>"
+              href="https://wa.me/?text=<%= encodeURIComponent(`${resource.title}${resource.course_code ? ' (Code: ' + resource.course_code + ')' : ''}\nDownload free on Study Hub:\n${canonicalUrl}`) %>"
               target="_blank"
               rel="noopener noreferrer"
-            >💬 Share on WhatsApp</a>
+            ><%- include('../partials/icon',{name:'message-circle',size:16}) %> Share on WhatsApp</a>
             <button
               type="button"
               class="btn btn-outline"
               data-share-url="<%= canonicalUrl %>"
               data-share-title="<%= resource.title %>"
-            >🔗 Copy Link</button>
+            ><%- include('../partials/icon',{name:'share-2',size:16}) %> Copy Link</button>
           </div>
 
           <% if (resource.file_url) { %>
             <div id="previewPanel" style="display:none;margin-top:16px;">
               <%
                 const isDirectPdf = /\.pdf(\?|$)/i.test(resource.file_url);
-                const previewSrc = isDirectPdf
+                const sample = locals.localPreview && resource.file_url.includes('/sample/');
+                const previewSrc = sample ? resource.file_url + '?preview=1' : isDirectPdf || (locals.localPreview && resource.file_url.includes('/local-files/'))
                   ? resource.file_url
                   : 'https://docs.google.com/gview?embedded=true&url=' + encodeURIComponent(resource.file_url);
               %>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                 <strong>Document Preview</strong>
-                <a href="<%= resource.file_url %>" target="_blank" rel="noopener">Open in New Tab ↗</a>
+                <a href="<%= sample ? previewSrc : resource.file_url %>" target="_blank" rel="noopener">Open in New Tab ↗</a>
               </div>
               <iframe class="pdf-preview-frame" data-src="<%= previewSrc %>" title="Document preview"></iframe>
             </div>
@@ -123,7 +124,7 @@
               <% related.forEach(function(rel) { %>
                 <a href="/resource/<%= rel.slug %>" style="padding:10px;border:1px solid var(--border);border-radius:8px;display:block;color:var(--text);">
                   <strong style="display:block;font-size:0.93rem;"><%= rel.title %></strong>
-                  <span style="font-size:0.8rem;color:var(--text-muted);"><%= rel.course_code || '' %> • ⬇️ <%= rel.downloads || 0 %></span>
+                  <span style="font-size:0.8rem;color:var(--text-muted);"><%= rel.course_code || '' %> • <%- include('../partials/icon',{name:'download',size:16}) %> <%= rel.downloads || 0 %></span>
                 </a>
               <% }) %>
             </div>

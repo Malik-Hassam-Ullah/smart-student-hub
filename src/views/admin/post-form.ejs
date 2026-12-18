@@ -22,9 +22,9 @@
             <input type="text" name="slug" value="<%= post.slug || '' %>" class="wp-input" />
           </div>
           <div class="wp-form-field">
-            <label>Content (Quill Rich Text Editor — supports RTL Urdu)</label>
+            <label>Post content</label>
             <div id="quillPostEditor" style="height:320px;background:#fff;"><%- post.content || '' %></div>
-            <textarea name="content" id="hiddenPostContent" style="display:none;"><%- post.content || '' %></textarea>
+            <textarea class="wp-textarea" dir="auto" name="content" id="hiddenPostContent" style="display:none;"><%= post.content || '' %></textarea>
           </div>
           <div class="wp-form-field">
             <label>Excerpt</label>
@@ -33,8 +33,8 @@
         </div>
       </div>
 
-      <div class="wp-postbox">
-        <div class="wp-postbox-header"><span>SEO Settings</span></div>
+      <details class="wp-postbox">
+        <summary class="wp-postbox-header">Search engine settings (optional)</summary>
         <div class="wp-postbox-body">
           <div class="wp-form-field">
             <label>Meta Title</label>
@@ -45,7 +45,7 @@
             <textarea name="meta_description" class="wp-textarea" rows="2"><%= post.meta_description || '' %></textarea>
           </div>
         </div>
-      </div>
+      </details>
     </div>
 
     <div>

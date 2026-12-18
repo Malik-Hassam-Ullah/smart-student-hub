@@ -4,6 +4,14 @@ A complete, production-ready educational platform built with **Node.js, Express,
 
 ---
 
+## Local preview
+
+With Node.js 20 or newer, run `npm ci` once and then `npm run local`. Open [Study Hub](http://127.0.0.1:3100). Register the first account to manage the local dashboard at `/admin`. Additional accounts start as students. Use development credentials only.
+
+The preview binds to the loopback address. It stores local accounts, uploads, and changes in the ignored `.study-local/data.bin` file. Run only one preview process at a time. Restarting signs users out and keeps saved content. The catalog uses example listings with downloadable planning worksheets. Email delivery and password recovery are disabled. Preview data stays separate from Supabase.
+
+Use `npm start` for the Supabase-backed server. It requires a reachable project and credentials. Replace example downloads, contact details, and other seed content before publishing.
+
 ## Part 1: Step-by-Step Setup Guide (Simple English)
 
 Follow these numbered steps—no programming experience required:

@@ -3,7 +3,7 @@ const multer = require('multer');
 const { parse: parseCsv } = require('csv-parse/sync');
 const archiver = require('archiver');
 const { env } = require('../../config/env');
-const { RESOURCE_CATEGORIES, MAX_UPLOAD_BYTES } = require('../../config/constants');
+const { MAX_UPLOAD_BYTES } = require('../../config/constants');
 const { getSupabaseAdmin, getSupabaseAnon } = require('../../config/supabase');
 const { requireStaff, requireAdmin } = require('../../middleware/roles');
 const { verifyCsrf } = require('../../middleware/csrf');
@@ -17,7 +17,7 @@ const seoService = require('../../services/seo');
 const dashboardService = require('../../services/dashboard');
 const upgradesService = require('../../services/upgrades');
 const cache = require('../../utils/cache');
-const { sanitizePlainText, sanitizeRichHtml } = require('../../utils/sanitize');
+const { sanitizePlainText, sanitizeRichHtml, isSafeHttpUrl } = require('../../utils/sanitize');
 
 const router = express.Router();
 const upload = multer({
@@ -31,9 +31,21 @@ router.use(requireStaff);
 // Inject admin sidebar badge counts & common locals
 router.use(async (req, res, next) => {
   res.locals.isAdminLayout = true;
+  res.locals.addLinks = [
+    ['resources/new', 'Resource', 'Assignments, books, papers or videos', 'book-open'],
+    ['quizzes/new', 'Quiz', 'Add questions and correct answers', 'clipboard'],
+    ['posts/new', 'Blog post', 'Write a guide or news update', 'edit'],
+    ['pages/new', 'Page', 'Create a permanent site page', 'file-plus'],
+    ['media', 'Media', 'Upload files and images', 'layers'],
+    ['announcements', 'Announcement', 'Show a notice on the homepage', 'bell'],
+    ...(req.user.role === 'admin' ? [
+      ['catalog?kind=program', 'Program', 'Add a degree or study program', 'graduation-cap'],
+      ['catalog', 'Category', 'Organize resources and blog posts', 'folder'],
+      ['users', 'User', 'Create a student or staff account', 'users'],
+    ] : []),
+  ];
   res.locals.adminNotice = req.query.notice || '';
   res.locals.adminError = req.query.err || '';
-  res.locals.resourceCategories = RESOURCE_CATEGORIES;
   try {
     const admin = getSupabaseAdmin();
     const [{ count: pendingComments }, { count: unreadMessages }] = await Promise.all([
@@ -49,6 +61,8 @@ router.use(async (req, res, next) => {
   }
   next();
 });
+
+router.use('/catalog', requireAdmin, require('./catalog'));
 
 function noticeRedirect(res, path, msg) {
   const sep = path.includes('?') ? '&' : '?';
@@ -139,7 +153,11 @@ router.get('/resources/new', async (req, res, next) => {
     res.render('admin/resource-form', {
       title: 'Add New Resource — Admin',
       activeNav: 'resources-new',
-      resource: { category: req.query.category || 'solved-assignments', status: 'published' },
+      resource: {
+        category: req.query.category || 'solved-assignments', status: 'published',
+        course_code: sanitizePlainText(req.query.code).slice(0, 30),
+        program_id: req.query.program, title: sanitizePlainText(req.query.title).slice(0, 180),
+      },
       programs,
       isEdit: false,
     });
@@ -161,6 +179,11 @@ router.post(
       let fileUrl = (req.body.file_url || '').trim();
       let filePath = (req.body.file_path || '').trim();
       let thumbnailUrl = (req.body.thumbnail_url || '').trim();
+      if (!sanitizePlainText(req.body.title)) throw new Error('Enter a resource title.');
+      if (!res.locals.resourceCategories.some(c => c.slug === req.body.category)) throw new Error('Choose a valid category.');
+      if ([fileUrl, thumbnailUrl, req.body.video_url].some(url => url && !isSafeHttpUrl(url))) {
+        throw new Error('Use a valid file, image or video link.');
+      }
 
       if (req.files?.resource_file?.[0]) {
         const uploaded = await mediaService.uploadToStorage(req.files.resource_file[0], req.user.id, 'files');
@@ -197,7 +220,7 @@ router.post(
         return noticeRedirect(res, `/admin/resources/${updated.id}/edit`, 'Resource updated successfully.');
       }
       const created = await resourceService.createResource(payload, req.user.id);
-      return noticeRedirect(res, `/admin/resources/${created.id}/edit`, 'Resource published successfully.');
+      return noticeRedirect(res, `/admin/resources/${created.id}/edit`, created.status === 'published' ? 'Resource published successfully.' : 'Resource saved.');
     } catch (err) {
       return errorRedirect(res, '/admin/resources', err.message);
     }
@@ -403,10 +426,12 @@ router.get('/quizzes/:id/edit', async (req, res, next) => {
 router.post('/quizzes/save', verifyCsrf, async (req, res, next) => {
   try {
     const id = req.body.id || '';
-    let questions = [];
-    if (req.body.questions_json) {
-      questions = JSON.parse(req.body.questions_json);
+    const questions = JSON.parse(req.body.questions_json || 'null');
+    if (!Array.isArray(questions)) throw new Error('The question editor did not load. Refresh and try again.');
+    if (!questions.length && !['draft','trash'].includes(req.body.status)) {
+      throw new Error('Add a question before publishing or save a draft.');
     }
+    quizService.validateQuestions(questions);
 
     const payload = {
       title: req.body.title,
@@ -471,6 +496,7 @@ router.post('/quizzes/:id/import-questions', upload.single('csv_file'), verifyCs
       }
     }
 
+    if (!imported.length) throw new Error('Choose a CSV file or paste questions to import.');
     const merged = existing.concat(imported);
     await quizService.saveQuizQuestions(quizId, merged, req.user.id);
     return noticeRedirect(res, `/admin/quizzes/${quizId}/edit`, `Imported ${imported.length} question(s).`);
@@ -691,6 +717,7 @@ router.get('/media', async (req, res, next) => {
       limit: 24,
     };
     const listing = await mediaService.listMedia(filters);
+    if (req.query.picker === '1') return res.json(listing);
     res.render('admin/media', {
       title: 'Media Library — Admin',
       activeNav: 'media',
@@ -835,6 +862,9 @@ router.post('/users/:id/update', requireAdmin, verifyCsrf, async (req, res, next
     const isActive = req.body.is_active === 'true' || req.body.is_active === '1' || req.body.is_active === true;
 
     const updates = { is_active: isActive };
+    if (targetId === req.user.id && (!isActive || (role && role !== 'admin'))) {
+      return errorRedirect(res, '/admin/users', 'Keep your own administrator account active.');
+    }
     if (role) updates.role = role;
 
     const { error } = await admin.from('profiles').update(updates).eq('id', targetId);
@@ -848,12 +878,14 @@ router.post('/users/:id/update', requireAdmin, verifyCsrf, async (req, res, next
 });
 
 router.post('/users/:id/reset-password', requireAdmin, verifyCsrf, async (req, res, next) => {
+  if (res.locals.localPreview) return errorRedirect(res, '/admin/users', 'Email recovery is unavailable in local preview.');
   try {
     const admin = getSupabaseAdmin();
     const { data: prof } = await admin.from('profiles').select('email').eq('id', req.params.id).maybeSingle();
     if (!prof?.email) return errorRedirect(res, '/admin/users', 'User email not found.');
     const anon = getSupabaseAnon();
-    await anon.auth.resetPasswordForEmail(prof.email, { redirectTo: `${env.APP_URL}/reset-password` });
+    const { error } = await anon.auth.resetPasswordForEmail(prof.email, { redirectTo: `${env.APP_URL}/reset-password` });
+    if (error) return errorRedirect(res, '/admin/users', error.message);
     await settingsService.logActivity({ userId: req.user.id, action: 'reset_password_email', entity: 'user', entityId: req.params.id });
     return noticeRedirect(res, '/admin/users', `Password reset link triggered for ${prof.email}.`);
   } catch (err) {
@@ -1157,6 +1189,7 @@ router.get('/announcements', async (req, res, next) => {
       title: 'Announcements — Admin',
       activeNav: 'announcements',
       announcements,
+      editing: announcements.find(ann => ann.id === req.query.edit),
     });
   } catch (err) {
     next(err);

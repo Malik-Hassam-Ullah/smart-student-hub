@@ -248,7 +248,7 @@ class QueryBuilder {
       const conflictKey = this.upsertOpts?.onConflict || 'id';
       const out = [];
       for (const item of this.payload) {
-        const idx = tableArr.findIndex((r) => r[conflictKey] === item[conflictKey]);
+        const idx = tableArr.findIndex((r) => conflictKey.split(',').every(key => r[key] === item[key]));
         if (idx >= 0) {
           tableArr[idx] = { ...tableArr[idx], ...item, updated_at: new Date().toISOString() };
           out.push(this.hydrateRow(tableArr[idx]));

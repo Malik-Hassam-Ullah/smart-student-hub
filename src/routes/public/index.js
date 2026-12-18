@@ -2,7 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const { z } = require('zod');
 const { env } = require('../../config/env');
-const { RESOURCE_CATEGORIES, RESOURCE_CATEGORY_MAP, MAX_UPLOAD_BYTES } = require('../../config/constants');
+const { MAX_UPLOAD_BYTES } = require('../../config/constants');
 const { getSupabaseAnon, getSupabaseAdmin } = require('../../config/supabase');
 const { verifyCsrf } = require('../../middleware/csrf');
 const { authLimiter, formSubmitLimiter } = require('../../middleware/rateLimit');
@@ -38,8 +38,13 @@ router.get('/lang/:code', (req, res) => {
     path: '/',
   });
   const ref = req.get('Referer');
-  if (ref && ref.startsWith(env.APP_URL)) {
-    return res.redirect(ref);
+  if (ref) {
+    try {
+      const url = new URL(ref);
+      if (url.origin === new URL(env.APP_URL).origin) return res.redirect(url.href);
+    } catch {
+      // Invalid referrer. Use the home page.
+    }
   }
   return res.redirect('/');
 });
@@ -101,15 +106,13 @@ router.get('/offline', (req, res) => {
 // Home Page
 router.get('/', async (req, res, next) => {
   try {
-    const [latestResources, featuredQuizzes, latestPosts, recentComments, programs, announcements, trendingCodes, publicStats] = await Promise.all([
+    const [latestResources, featuredQuizzes, latestPosts, recentComments, announcements, trendingCodes] = await Promise.all([
       resourceService.listResources({ status: 'published', page: 1, limit: 6 }).catch(() => ({ items: [] })),
       quizService.listQuizzes({ status: 'published', page: 1, limit: 4 }).catch(() => ({ items: [] })),
       postService.listPosts({ status: 'published', page: 1, limit: 3 }).catch(() => ({ items: [] })),
       commentService.listRecentApprovedComments(6).catch(() => []),
-      settingsService.getPrograms().catch(() => []),
       upgradesService.listActiveAnnouncements().catch(() => []),
       resourceService.getTrendingCourseCodes(8).catch(() => []),
-      upgradesService.getPublicPlatformStats().catch(() => ({ resources: 0, quizzes: 0, downloads: 0 })),
     ]);
 
     const settings = res.locals.siteSettings;
@@ -117,15 +120,14 @@ router.get('/', async (req, res, next) => {
       title: settings?.seo?.default_title || settings?.general?.site_name || 'Study Hub',
       metaDescription: settings?.seo?.default_description || '',
       canonicalUrl: canonicalOf(req),
-      categories: RESOURCE_CATEGORIES,
+      categories: res.locals.resourceCategories,
       latestResources: latestResources.items || [],
       featuredQuizzes: featuredQuizzes.items || [],
       latestPosts: latestPosts.items || [],
       recentComments: recentComments || [],
-      programs: programs || [],
+      programs: res.locals.allPrograms,
       announcements: announcements || [],
       trendingCodes: trendingCodes || [],
-      publicStats,
       flash: req.query.msg || '',
     });
   } catch (err) {
@@ -142,7 +144,7 @@ router.get('/resources/:category', async (req, res, next) => {
     const isAll = catSlug === 'all';
     const categoryInfo = isAll
       ? { slug: 'all', name: 'All Study Resources', name_ur: 'تمام تعلیمی مواد', description: 'Browse all solved assignments, books, past papers, lectures, and guides.' }
-      : RESOURCE_CATEGORY_MAP[catSlug];
+      : res.locals.resourceCategories.find(cat => cat.slug === catSlug);
 
     if (!categoryInfo) {
       return res.status(404).render('public/404', { title: 'Category Not Found' });
@@ -180,7 +182,7 @@ router.get('/resources/:category', async (req, res, next) => {
       canonicalUrl: canonicalOf(req),
       structuredData: [breadcrumbLd],
       categoryInfo,
-      categories: RESOURCE_CATEGORIES,
+      categories: res.locals.resourceCategories,
       programs,
       semesters,
       filters,
@@ -199,10 +201,9 @@ router.get('/resource/:slug', async (req, res, next) => {
     if (!resource) {
       return res.status(404).render('public/404', { title: 'Resource Not Found' });
     }
-    res.locals.adminEditUrl = `/admin/resources/${resource.id}/edit`;
 
     if (resource.status === 'published') {
-      resourceService.incrementView(resource.id).catch(() => {});
+      resourceService.incrementView(resource.id).catch(() => { });
     }
 
     const [related, commentsData, bookmarked] = await Promise.all([
@@ -211,7 +212,7 @@ router.get('/resource/:slug', async (req, res, next) => {
       req.user ? upgradesService.isBookmarked(req.user.id, 'resource', resource.id) : false,
     ]);
 
-    const categoryInfo = RESOURCE_CATEGORY_MAP[resource.category] || { slug: resource.category, name: resource.category };
+    const categoryInfo = res.locals.resourceCategories.find(cat => cat.slug === resource.category) || { slug: resource.category, name: resource.category };
     const youtubeId = extractYouTubeId(resource.video_url);
     const settings = res.locals.siteSettings;
     const siteName = settings?.general?.site_name || 'Study Hub';
@@ -314,7 +315,6 @@ router.get('/quiz/:slug', async (req, res, next) => {
     if (!quiz) {
       return res.status(404).render('public/404', { title: 'Quiz Not Found' });
     }
-    res.locals.adminEditUrl = `/admin/quizzes/${quiz.id}/edit`;
 
     const [questions, leaderboard, bookmarked] = await Promise.all([
       quizService.getQuestionsForAttempt(quiz.id),
@@ -403,7 +403,6 @@ router.get('/blog/:slug', async (req, res, next) => {
     const canPreview = Boolean(req.user && ['admin', 'editor'].includes(req.user.role));
     const post = await postService.getPostBySlug(req.params.slug, canPreview);
     if (!post) return res.status(404).render('public/404', { title: 'Post Not Found' });
-    res.locals.adminEditUrl = `/admin/posts/${post.id}/edit`;
 
     const [related, commentsData] = await Promise.all([
       postService.getRelatedPosts(post, 3),
@@ -453,7 +452,7 @@ router.get('/search', async (req, res, next) => {
         posts: posts.items || [],
       };
       const totalHits = results.resources.length + results.quizzes.length + results.posts.length;
-      upgradesService.logSearchQuery(q, totalHits).catch(() => {});
+      upgradesService.logSearchQuery(q, totalHits).catch(() => { });
     }
 
     res.render('public/search', {
@@ -497,8 +496,8 @@ router.get('/course/:code', async (req, res, next) => {
       canonicalUrl: canonicalOf(req),
       structuredData: [breadcrumbLd, courseLd, faqLd],
       hub,
-      categories: RESOURCE_CATEGORIES,
-      categoryMap: RESOURCE_CATEGORY_MAP,
+      categories: res.locals.resourceCategories,
+      categoryMap: Object.fromEntries(res.locals.resourceCategories.map(cat => [cat.slug, cat])),
       faqs,
     });
   } catch (err) {
@@ -535,7 +534,7 @@ router.get('/program/:slug', async (req, res, next) => {
       programs,
       resources: resListing.items || [],
       quizzes: quizListing.items || [],
-      categories: RESOURCE_CATEGORIES,
+      categories: res.locals.resourceCategories,
     });
   } catch (err) {
     next(err);
@@ -585,7 +584,7 @@ router.get('/requests', async (req, res, next) => {
       canonicalUrl: canonicalOf(req),
       listing,
       programs,
-      categories: RESOURCE_CATEGORIES,
+      categories: res.locals.resourceCategories,
       prefillCode: req.query.code || '',
       success: req.query.added === '1',
     });
@@ -703,7 +702,9 @@ router.post('/login', authLimiter, verifyCsrf, async (req, res, next) => {
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
-    const nextUrl = req.body.next && req.body.next.startsWith('/') ? req.body.next : '/';
+    const destination = req.body.next;
+    const nextUrl = typeof destination === 'string' && /^\/(?![\/\\])/.test(destination) && !/[\r\n\t]/.test(destination)
+      ? destination : '/';
 
     if (!email || !password) {
       return res.status(400).render('public/login', {
@@ -842,6 +843,9 @@ router.get('/forgot-password', (req, res) => {
 });
 
 router.post('/forgot-password', authLimiter, verifyCsrf, async (req, res, next) => {
+  if (res.locals.localPreview) return res.status(400).render('public/forgot-password', {
+    title: 'Forgot password', error: 'Email recovery is unavailable in local preview.', success: '',
+  });
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
     if (!email) {

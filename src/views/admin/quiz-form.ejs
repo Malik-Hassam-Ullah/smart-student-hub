@@ -11,7 +11,7 @@
 <form action="/admin/quizzes/save" method="POST" id="quizAdminForm">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
   <% if (isEdit) { %><input type="hidden" name="id" value="<%= quiz.id %>" /><% } %>
-  <input type="hidden" name="questions_json" id="questionsJsonInput" value="[]" />
+  <input type="hidden" name="questions_json" id="questionsJsonInput" value="" />
 
   <div class="wp-editor-layout">
     <div>
@@ -112,7 +112,7 @@
       option_d: q.option_d || '',
       correct: q.correct || 'a',
       explanation: q.explanation || '',
-    }))) %>;
+    }))).replace(/</g, '\\u003c') %>;
 
     const container = document.getElementById('questionsContainer');
     const countLabel = document.getElementById('qCountLabel');
@@ -199,9 +199,23 @@
     document.getElementById('addQuestionBtn').addEventListener('click', () => {
       questions.push({ question: '', option_a: '', option_b: '', option_c: '', option_d: '', correct: 'a', explanation: '' });
       render();
+      container.querySelector('[data-idx]:last-child input')?.focus();
     });
 
-    document.getElementById('quizAdminForm').addEventListener('submit', () => {
+    document.getElementById('quizAdminForm').addEventListener('submit', event => {
+      if (!questions.length && event.target.elements.status.value === 'published') {
+        event.preventDefault();
+        document.getElementById('addQuestionBtn').click();
+        window.alert('Add a question before publishing or save a draft.');
+        return;
+      }
+      const missing = questions.findIndex(q => !q.question.trim() || !q.option_a.trim() || !q.option_b.trim() || !q['option_' + q.correct]?.trim());
+      if (missing !== -1) {
+        event.preventDefault();
+        container.querySelectorAll('[data-idx]')[missing].scrollIntoView({block:'center'});
+        window.alert('Complete question ' + (missing + 1) + ' and fill in its correct answer.');
+        return;
+      }
       document.getElementById('questionsJsonInput').value = JSON.stringify(questions);
     });
 

@@ -4,24 +4,27 @@
 </div>
 
 <div class="wp-postbox">
-  <div class="wp-postbox-header"><span>Add Announcement / Alert</span></div>
+  <div class="wp-postbox-header"><span><%= editing ? 'Edit announcement' : 'Add announcement' %></span></div>
   <div class="wp-postbox-body">
     <form action="/admin/announcements/save" method="POST" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end;">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-      <div style="grid-column:span 2;"><label>Notice Text *</label><input type="text" name="title" required class="wp-input" placeholder="e.g. Autumn 2025 Assignment 1 Last Date Extended!" /></div>
-      <div><label>Badge Label</label><input type="text" name="badge_text" value="Notice" class="wp-input" /></div>
+      <input type="hidden" name="id" value="<%= editing?.id || '' %>" />
+      <input type="hidden" name="expires_at" value="<%= editing?.expires_at || '' %>" />
+      <div style="grid-column:1/-1;"><label>Notice Text *</label><input type="text" name="title" required maxlength="220" class="wp-input" value="<%= editing?.title || '' %>" placeholder="e.g. Assignment deadline extended" /></div>
+      <div><label>Badge Label</label><input type="text" name="badge_text" value="<%= editing?.badge_text || 'Notice' %>" class="wp-input" /></div>
       <div>
         <label>Style</label>
         <select name="variant" class="wp-select">
           <option value="info">Info (Blue)</option>
-          <option value="urgent">Urgent (Red)</option>
-          <option value="success">Success (Green)</option>
+          <option value="urgent" <%= editing?.variant === 'urgent' ? 'selected' : '' %>>Urgent (Red)</option>
+          <option value="success" <%= editing?.variant === 'success' ? 'selected' : '' %>>Success (Green)</option>
         </select>
       </div>
-      <div><label>Link URL (optional)</label><input type="text" name="link_url" class="wp-input" placeholder="/resources/admissions" /></div>
-      <div><label>Sort Order</label><input type="number" name="sort_order" value="0" class="wp-input" /></div>
-      <div><label><input type="checkbox" name="is_active" checked /> Active</label></div>
-      <button type="submit" class="wp-btn wp-btn-primary">Add Notice</button>
+      <div><label>Link URL (optional)</label><input type="text" name="link_url" class="wp-input" value="<%= editing?.link_url || '' %>" placeholder="/resources/admissions" /></div>
+      <div><label>Sort Order</label><input type="number" name="sort_order" value="<%= editing?.sort_order || 0 %>" class="wp-input" /></div>
+      <div><label><input type="checkbox" name="is_active" <%= editing?.is_active === false ? '' : 'checked' %> /> Active</label></div>
+      <button type="submit" class="wp-btn wp-btn-primary"><%= editing ? 'Save changes' : 'Add notice' %></button>
+      <% if (editing) { %><a href="/admin/announcements" class="wp-btn">Cancel</a><% } %>
     </form>
   </div>
 </div>
@@ -40,9 +43,12 @@
           <td><%= ann.link_url || '—' %></td>
           <td><%= ann.is_active ? '✅ Active' : '⏸️ Hidden' %></td>
           <td style="display:flex;gap:6px;">
+            <a href="/admin/announcements?edit=<%= ann.id %>" class="wp-btn">Edit</a>
             <form action="/admin/announcements/save" method="POST" style="margin:0;">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
               <input type="hidden" name="id" value="<%= ann.id %>" />
+              <input type="hidden" name="expires_at" value="<%= ann.expires_at || '' %>" />
+              <input type="hidden" name="sort_order" value="<%= ann.sort_order %>" />
               <input type="hidden" name="title" value="<%= ann.title %>" />
               <input type="hidden" name="badge_text" value="<%= ann.badge_text %>" />
               <input type="hidden" name="variant" value="<%= ann.variant %>" />

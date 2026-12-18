@@ -1,10 +1,25 @@
 <%- include('./partials/admin-header') %>
 <div class="wp-page-header">
   <h1>Dashboard</h1>
-  <a href="/admin/resources/new" class="wp-btn wp-btn-primary">+ Add Resource</a>
-  <a href="/admin/quizzes/new" class="wp-btn">+ Add Quiz</a>
+  <a href="/" target="_blank" class="wp-btn">Visit site ↗</a>
 </div>
+<section class="create-panel">
+  <div class="wp-page-header">
+    <h2>What would you like to add?</h2>
+    <a href="/admin/resources/import">Import multiple resources</a>
+  </div>
+  <div class="create-grid">
+    <% for (const [path,label,description,icon] of addLinks) { %>
+      <a href="/admin/<%= path %>">
+        <span class="create-icon"><%- include('../partials/icon',{name:icon,size:22}) %></span>
+        <span><strong><%= label %></strong><small><%= description %></small></span>
+        <span aria-hidden="true">+</span>
+      </a>
+    <% } %>
+  </div>
+</section>
 
+<h2>Site overview</h2>
 <div class="wp-grid">
   <div class="stat-card"><div class="stat-num"><%= stats.counts.resources %></div><div class="stat-label">Resources</div></div>
   <div class="stat-card"><div class="stat-num"><%= stats.counts.quizzes %></div><div class="stat-label">Quizzes</div></div>
@@ -18,7 +33,7 @@
 
 <div class="wp-postbox">
   <div class="wp-postbox-header">
-    <span>📈 Downloads & Views — Last 30 Days</span>
+    <span><%- include('../partials/icon',{name:'layers',size:17}) %> Downloads & Views — Last 30 Days</span>
     <span style="font-size:12px;color:#50575e;">Total Views: <%= stats.counts.views %> | Total Downloads: <%= stats.counts.downloads %></span>
   </div>
   <div class="wp-postbox-body">
@@ -100,7 +115,7 @@
 
     <div class="wp-postbox">
       <div class="wp-postbox-header">
-        <span>🔍 Top Missing Searches (0 Results)</span>
+        <span><%- include('../partials/icon',{name:'search',size:17}) %> Top Missing Searches (0 Results)</span>
         <a href="/admin/requests">Requests</a>
       </div>
       <div class="wp-postbox-body" style="padding:0;">
@@ -114,7 +129,7 @@
               <tr>
                 <td><strong><%= ms.query %></strong></td>
                 <td><%= ms.count %></td>
-                <td><a href="/admin/resources/new" class="wp-btn">Upload</a></td>
+                <td><a href="/admin/resources/new?code=<%= encodeURIComponent(ms.query) %>" class="wp-btn">Upload</a></td>
               </tr>
             <% }) %>
           </tbody>

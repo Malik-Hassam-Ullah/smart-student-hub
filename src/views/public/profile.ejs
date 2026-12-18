@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
 <section class="section">
   <div class="container">
-    <h1 class="section-title" style="margin-bottom:18px;">My Student Dashboard & Study Folder</h1>
+    <h1 class="section-title">Student dashboard</h1>
 
     <% if (success) { %><div class="alert alert-success"><%= success %></div><% } %>
     <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
@@ -9,7 +9,7 @@
     <div class="detail-layout">
       <div style="display:grid;gap:20px;">
         <div class="card">
-          <h2 style="margin:0 0 12px;font-size:1.25rem;">📁 My Study Folder (<%= (bookmarks || []).length %> Saved)</h2>
+          <h2 style="margin:0 0 12px;font-size:1.25rem;"><%- include('../partials/icon',{name:'folder',size:16}) %> My Study Folder (<%= (bookmarks || []).length %>)</h2>
           <% if (!bookmarks || bookmarks.length === 0) { %>
             <p style="color:var(--text-muted);margin:0;">Save assignments, books, or quizzes using the <strong>☆ Save to Study Folder</strong> button on any resource or quiz page.</p>
           <% } else { %>
@@ -39,7 +39,7 @@
         </div>
 
         <div class="card">
-          <h2 style="margin:0 0 12px;font-size:1.25rem;">🏆 Best Quiz Scores</h2>
+          <h2 style="margin:0 0 12px;font-size:1.25rem;"><%- include('../partials/icon',{name:'trophy',size:16}) %> Best Quiz Scores</h2>
           <% if (bestScores.length === 0) { %>
             <p style="color:var(--text-muted);margin:0;">You have not completed any quizzes yet. <a href="/quizzes">Attempt a workshop quiz</a> to track your best scores!</p>
           <% } else { %>
@@ -63,7 +63,7 @@
         </div>
 
         <div class="card">
-          <h2 style="margin:0 0 12px;font-size:1.25rem;">📜 Recent Attempt History</h2>
+          <h2 style="margin:0 0 12px;font-size:1.25rem;"><%- include('../partials/icon',{name:'file-text',size:16}) %> Recent Attempt History</h2>
           <% if (attempts.length === 0) { %>
             <p style="color:var(--text-muted);margin:0;">No attempt history recorded yet.</p>
           <% } else { %>

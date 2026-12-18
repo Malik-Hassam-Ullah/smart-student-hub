@@ -3,13 +3,13 @@ const { getSupabaseAdmin } = require('../src/config/supabase');
 const { RESOURCE_CATEGORIES } = require('../src/config/constants');
 const { DEFAULT_SETTINGS, DEFAULT_MENUS } = require('../src/services/settings');
 
-async function runSeed() {
-  if (!isSupabaseConfigured()) {
+async function runSeed(client) {
+  if (!client && !isSupabaseConfigured()) {
     console.error('❌ Supabase is not configured. Copy .env.example to .env and fill in your Supabase keys first.');
     process.exit(1);
   }
 
-  const admin = getSupabaseAdmin();
+  const admin = client || getSupabaseAdmin();
   console.log('🌱 Seeding Study Hub database...');
 
   // 1. Categories
@@ -376,10 +376,10 @@ async function runSeed() {
   await admin.from('posts').upsert(blogPosts, { onConflict: 'slug' });
 
   console.log('✅ Seed complete! Categories, programs, 10 resources, 2 quizzes (20 questions), 3 blog posts, pages, menus & settings are ready.');
-  process.exit(0);
 }
 
-runSeed().catch((err) => {
+module.exports = { runSeed };
+if (require.main === module) runSeed().catch((err) => {
   console.error('❌ Seed failed:', err);
   process.exit(1);
 });

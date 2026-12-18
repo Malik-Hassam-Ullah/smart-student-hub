@@ -7,7 +7,7 @@
           <%= result.passed ? 'PASSED' : 'FAILED' %>
         </span>
       </div>
-      <h1 style="margin:10px 0 6px;"><%= result.score %> / <%= result.total %> (<%= result.percentage %>%)</h1>
+      <h1><%= result.score %> / <%= result.total %> (<%= result.percentage %>%)</h1>
       <p style="color:var(--text-muted);"><%= result.saved ? 'Saved to your profile.' : 'Guest attempt (not saved).' %></p>
       <div style="display:flex;gap:10px;justify-content:center;">
         <a href="/quiz/<%= result.quiz.slug %>" class="btn btn-primary">Retry Quiz</a>

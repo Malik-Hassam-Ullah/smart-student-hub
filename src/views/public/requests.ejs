@@ -5,8 +5,8 @@
 
     <div class="section-header">
       <div>
-        <h1 class="section-title">🙋 Request Missing Assignments, Books or Quizzes</h1>
-        <p class="section-sub">Submit a missing course code or upvote existing student requests so our team uploads them first.</p>
+        <h1 class="section-title">Request study material</h1>
+        <p class="section-sub">Tell us what you need or vote for an existing request.</p>
       </div>
     </div>
 
@@ -21,7 +21,7 @@
                 <div>
                   <div class="card-meta" style="margin-bottom:4px;">
                     <span class="badge"><%= reqItem.course_code %></span>
-                    <span class="badge badge-accent"><%= reqItem.category %></span>
+                    <span class="badge badge-accent"><%= categories.find(c => c.slug === reqItem.category)?.name || reqItem.category %></span>
                     <span class="badge <%= reqItem.status === 'fulfilled' ? 'badge-success' : '' %>"><%= reqItem.status %></span>
                   </div>
                   <strong style="font-size:1.05rem;"><%= reqItem.title %></strong>

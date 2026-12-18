@@ -5,12 +5,14 @@
 
     <div class="section-header">
       <div>
-        <h1 class="section-title">Past Solved Workshop Quizzes</h1>
-        <p class="section-sub">Practice course-wise MCQs with instant server-side grading, explanations, and leaderboards.</p>
+        <h1 class="section-title">Workshop quizzes</h1>
+        <p class="section-sub">Choose a course to practise with flashcards or take a quiz and review your answers.</p>
       </div>
       <span class="badge"><%= listing.total %> quizzes</span>
     </div>
 
+    <div class="journal-layout archive">
+      <div>
     <form class="filter-bar" method="GET" action="/quizzes" style="grid-template-columns:2fr 1fr auto;">
       <div>
         <label for="q_search">Search Course Code or Title</label>
@@ -34,28 +36,16 @@
     <% if (listing.items.length === 0) { %>
       <div class="empty-state"><%= t('noResults') %></div>
     <% } else { %>
-      <div class="grid grid-3">
+      <div class="archive-feed">
         <% listing.items.forEach(function(qz) { %>
-          <article class="card">
-            <div class="card-meta">
-              <% if (qz.course_code) { %><span class="badge"><%= qz.course_code %></span><% } %>
-              <% if (qz.program?.name) { %><span class="badge badge-accent"><%= qz.program.name %></span><% } %>
-              <span><%= qz.question_count || 0 %> Questions</span>
-            </div>
-            <h2 class="card-title"><a href="/quiz/<%= qz.slug %>"><%= qz.title %></a></h2>
-            <p style="margin:0;color:var(--text-muted);font-size:0.9rem;">
-              <%= sanitizePlainText(qz.description || '').slice(0, 110) %>
-            </p>
-            <div class="card-meta" style="margin-top:auto;">
-              <span>⏱️ <%= qz.time_limit_min ? qz.time_limit_min + ' mins' : 'No time limit' %></span>
-              <span>🎯 Pass: <%= qz.pass_percent || 50 %>%</span>
-            </div>
-            <a href="/quiz/<%= qz.slug %>" class="btn btn-sm btn-primary"><%= t('attemptQuiz') %></a>
-          </article>
+          <%- include('../partials/entry', {kind:'quiz', item:qz}) %>
         <% }) %>
       </div>
       <%- include('../partials/pagination', { page: listing.page, totalPages: listing.totalPages }) %>
     <% } %>
+      </div>
+      <%- include('../partials/study-sidebar',{showCategories:false,showPrograms:true,showTools:true}) %>
+    </div>
   </div>
 </section>
 <%- include('../partials/footer') %>

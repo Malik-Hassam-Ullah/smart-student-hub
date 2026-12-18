@@ -7,15 +7,15 @@
 
     <div class="card" style="text-align:center;padding:34px 24px;">
       <span class="badge" style="margin:0 auto 10px;"><%= resource.course_code || 'Download' %> • <%= resource.format || 'PDF' %></span>
-      <h1 style="margin:0 0 8px;font-size:1.6rem;"><%= resource.title %></h1>
-      <p style="color:var(--text-muted);margin:0 0 20px;">Your download is being prepared securely.</p>
+      <h1><%= resource.title %></h1>
+      <p style="color:var(--text-muted);margin:0 0 20px;">Your file will open automatically.</p>
 
       <div id="countdownBox" style="font-size:2rem;font-weight:800;color:var(--primary);margin-bottom:18px;">
         Starting in <span id="secLeft">5</span>s...
       </div>
 
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-        <a id="directDlBtn" href="/download/<%= resource.slug %>?go=1" class="btn btn-primary">⬇️ Download Now</a>
+        <a id="directDlBtn" href="/download/<%= resource.slug %>?go=1" class="btn btn-primary"><%- include('../partials/icon',{name:'download',size:16}) %> Download Now</a>
         <a href="/resource/<%= resource.slug %>" class="btn btn-outline">← Back to Resource</a>
       </div>
     </div>

@@ -18,11 +18,11 @@
                 <span><%= questions.length %> Questions</span>
                 <span>Pass: <%= quiz.pass_percent || 50 %>%</span>
               </div>
-              <h1 style="margin:0;font-size:1.6rem;"><%= quiz.title %></h1>
+              <h1><%= quiz.title %></h1>
             </div>
             <% if (quiz.time_limit_min > 0) { %>
               <div class="quiz-timer no-print" id="quizTimer" data-minutes="<%= quiz.time_limit_min %>">
-                ⏱️ <span id="timerDisplay"><%= String(quiz.time_limit_min).padStart(2, '0') %>:00</span>
+                <%- include('../partials/icon',{name:'clock',size:16}) %> <span id="timerDisplay"><%= String(quiz.time_limit_min).padStart(2, '0') %>:00</span>
               </div>
             <% } %>
           </div>
@@ -33,17 +33,17 @@
 
           <% if (questions.length > 0) { %>
             <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-              <button type="button" id="modeExamBtn" class="btn btn-sm btn-primary">📝 Exam Mode</button>
-              <button type="button" id="modeFlashBtn" class="btn btn-sm btn-outline">⚡ Flashcard Study Mode</button>
+              <button type="button" id="modeExamBtn" class="btn btn-sm btn-primary"><%- include('../partials/icon',{name:'clipboard',size:16}) %> Exam Mode</button>
+              <button type="button" id="modeFlashBtn" class="btn btn-sm btn-outline"><%- include('../partials/icon',{name:'zap',size:16}) %> Flashcard Study Mode</button>
               <button type="button" class="btn btn-sm btn-outline" data-bookmark-id="<%= quiz.id %>" data-bookmark-type="quiz">
                 <%= typeof bookmarked !== 'undefined' && bookmarked ? '★ Saved in Study Folder' : '☆ Save to Study Folder' %>
               </button>
               <a
                 class="btn btn-sm btn-whatsapp"
-                href="https://wa.me/?text=<%= encodeURIComponent(`📝 Practice ${quiz.title}${quiz.course_code ? ' (' + quiz.course_code + ')' : ''} on Study Hub:\n${canonicalUrl}`) %>"
+                href="https://wa.me/?text=<%= encodeURIComponent(`Practice ${quiz.title}${quiz.course_code ? ' (' + quiz.course_code + ')' : ''} on Study Hub:\n${canonicalUrl}`) %>"
                 target="_blank"
                 rel="noopener noreferrer"
-              >💬 Share on WhatsApp</a>
+              ><%- include('../partials/icon',{name:'message-circle',size:16}) %> Share on WhatsApp</a>
             </div>
           <% } %>
 
@@ -123,7 +123,7 @@
         <% } %>
 
         <div class="card">
-          <h3 style="margin:0 0 10px;">🏆 Top 10 Leaderboard</h3>
+          <h3 style="margin:0 0 10px;"><%- include('../partials/icon',{name:'trophy',size:16}) %> Top 10 Leaderboard</h3>
           <% if (leaderboard.length === 0) { %>
             <p style="color:var(--text-muted);margin:0;">No saved attempts yet. Be the first on the leaderboard!</p>
           <% } else { %>
@@ -162,7 +162,7 @@
       option_b: q.option_b,
       option_c: q.option_c || '',
       option_d: q.option_d || '',
-    }))) %>;
+    }))).replace(/</g, '\\u003c') %>;
 
     function escapeText(str) {
       const div = document.createElement('div');
@@ -178,6 +178,7 @@
 
     if (modeExamBtn && modeFlashBtn && flashBox) {
       modeExamBtn.addEventListener('click', () => {
+        document.getElementById('quizResultBox').style.display = 'none';
         modeExamBtn.className = 'btn btn-sm btn-primary';
         modeFlashBtn.className = 'btn btn-sm btn-outline';
         form.style.display = 'block';
@@ -185,6 +186,7 @@
         if (navCard) navCard.style.display = 'block';
       });
       modeFlashBtn.addEventListener('click', () => {
+        document.getElementById('quizResultBox').style.display = 'none';
         modeFlashBtn.className = 'btn btn-sm btn-primary';
         modeExamBtn.className = 'btn btn-sm btn-outline';
         form.style.display = 'none';
@@ -199,6 +201,8 @@
     function renderFlashcard() {
       const q = clientQuestions[fcIndex];
       if (!q) return;
+      document.getElementById('fcPrevBtn').disabled = fcIndex === 0;
+      document.getElementById('fcNextBtn').disabled = fcIndex === clientQuestions.length - 1;
       document.getElementById('fcCounter').textContent = `Card ${fcIndex + 1} of ${clientQuestions.length}`;
       document.getElementById('fcQuestion').textContent = q.question;
       const fb = document.getElementById('fcFeedback');
@@ -225,21 +229,27 @@
     document.getElementById('fcCheckBtn')?.addEventListener('click', async () => {
       const q = clientQuestions[fcIndex];
       const chosen = document.querySelector('input[name="fc_choice"]:checked')?.value || '';
+      if (!chosen) return window.showToast('Select an answer first.');
+      try {
       const res = await fetch(`/api/quizzes/${quizId}/check-question`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
         body: JSON.stringify({ question_id: q.id, selected: chosen }),
       });
       const json = await res.json();
+      if (clientQuestions[fcIndex] !== q) return;
       if (!json.ok) return window.showToast(json.error || 'Could not check answer.');
       const d = json.data;
       const fb = document.getElementById('fcFeedback');
       fb.style.display = 'block';
       fb.style.borderLeft = `4px solid ${d.is_correct ? '#16a34a' : '#dc2626'}`;
       fb.innerHTML = `
-        <strong>${d.is_correct ? '✅ Correct!' : '💡 Correct Answer:'} ${d.correct.toUpperCase()} — ${escapeText(d.correct_text)}</strong>
+        <strong>${d.is_correct ? '✅ Correct!' : 'Correct Answer:'} ${d.correct.toUpperCase()} — ${escapeText(d.correct_text)}</strong>
         ${d.explanation ? `<p style="margin:6px 0 0;color:var(--text-muted);">${escapeText(d.explanation)}</p>` : ''}
       `;
+      } catch {
+        window.showToast('Could not check the answer. Please try again.');
+      }
     });
 
     // Navigator jump & answered highlight
@@ -265,6 +275,7 @@
       let remaining = Number(timerEl.getAttribute('data-minutes') || 0) * 60;
       const disp = document.getElementById('timerDisplay');
       timerHandle = setInterval(() => {
+        if (flashBox && flashBox.style.display !== 'none') return;
         remaining -= 1;
         const m = Math.floor(Math.max(0, remaining) / 60);
         const s = Math.max(0, remaining) % 60;
@@ -309,6 +320,9 @@
         }
 
         const r = json.data;
+        if (timerEl) timerEl.style.display = 'none';
+        if (navCard) navCard.style.display = 'none';
+        if (flashBox) flashBox.style.display = 'none';
         form.style.display = 'none';
         const box = document.getElementById('quizResultBox');
         box.style.display = 'block';
@@ -325,8 +339,8 @@
             <p style="color:var(--text-muted);margin:0;">${r.saved ? 'Attempt saved to your student profile.' : 'Guest attempt (not saved). Log in to save scores.'}</p>
             <div class="no-print" style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
               <a href="/quiz/${escapeText(r.quiz.slug)}" class="btn btn-primary">Retry Full Quiz</a>
-              ${wrongIds.length > 0 ? `<button type="button" id="retryWrongBtn" class="btn btn-accent">🔁 Retry ${wrongIds.length} Wrong Question(s)</button>` : ''}
-              <button type="button" id="printSheetBtn" class="btn btn-outline">🖨️ Print Revision Sheet</button>
+              ${wrongIds.length > 0 ? `<button type="button" id="retryWrongBtn" class="btn btn-accent">Retry ${wrongIds.length} Wrong Question(s)</button>` : ''}
+              <button type="button" id="printSheetBtn" class="btn btn-outline">Print Revision Sheet</button>
             </div>
           </div>
           <h3 style="margin:0 0 12px;">Answer Review (${escapeText(r.quiz.title)})</h3>
@@ -339,7 +353,7 @@
             <div class="card" style="border-left:4px solid ${border};">
               <strong>Q${i + 1}: ${escapeText(item.question)}</strong>
               <div>Your Answer: <strong>${item.selected ? item.selected.toUpperCase() : 'Not Answered'}</strong> | Correct Answer: <strong style="color:#16a34a;">${item.correct.toUpperCase()} — ${escapeText(item.options[item.correct] || '')}</strong></div>
-              ${item.explanation ? `<p style="margin:4px 0 0;color:var(--text-muted);font-size:0.9rem;">💡 ${escapeText(item.explanation)}</p>` : ''}
+              ${item.explanation ? `<p style="margin:4px 0 0;color:var(--text-muted);font-size:0.9rem;">${escapeText(item.explanation)}</p>` : ''}
             </div>
           `;
         });
@@ -348,6 +362,8 @@
 
         document.getElementById('printSheetBtn')?.addEventListener('click', () => window.print());
         document.getElementById('retryWrongBtn')?.addEventListener('click', () => {
+          modeExamBtn?.click();
+          if (navCard) navCard.style.display = 'none';
           box.style.display = 'none';
           form.style.display = 'block';
           form.querySelectorAll('.question-card').forEach((card) => {

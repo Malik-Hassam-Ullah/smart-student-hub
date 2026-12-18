@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="<%= lang === 'ur' ? 'ur' : 'en' %>" data-theme="light">
+<html lang="<%= lang === 'ur' ? 'ur' : 'en' %>" dir="<%= lang === 'ur' ? 'rtl' : 'ltr' %>" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,7 +8,7 @@
   <meta name="csrf-token" content="<%= csrfToken %>" />
   <link rel="canonical" href="<%= canonicalUrl %>" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="<%= siteSettings?.appearance?.favicon_url || '/img/icon-192.svg' %>" />
+  <link rel="icon" href="<%= siteSettings?.appearance?.favicon_url || '/img/mark.svg' %>" />
 
   <!-- Open Graph / Twitter -->
   <meta property="og:type" content="website" />
@@ -24,7 +24,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>try { if (localStorage.getItem('sh_theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
   <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/portal.css" />
 
   <style>
     :root {
@@ -35,7 +37,7 @@
 
   <% if (Array.isArray(structuredData) && structuredData.length > 0) { %>
     <% structuredData.forEach(function(ld) { %>
-      <script type="application/ld+json"><%- JSON.stringify(ld) %></script>
+      <script type="application/ld+json"><%- JSON.stringify(ld).replace(/</g, '\\u003c') %></script>
     <% }) %>
   <% } %>
 
@@ -43,5 +45,5 @@
     <%- siteSettings.scripts.header_scripts %>
   <% } %>
 </head>
-<body>
+<body data-section="<%= currentPath.split('/')[1] || 'home' %>">
 <a class="skip-link" href="#mainContent">Skip to content</a>

@@ -524,6 +524,7 @@ router.post('/auth/logout', verifyCsrf, (req, res) => {
 });
 
 router.post('/auth/forgot-password', authLimiter, verifyCsrf, async (req, res, next) => {
+  if (res.locals.localPreview) return fail(res, 'Email recovery is unavailable in local preview.', 400);
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
     if (!email) return fail(res, 'Please enter your email address.', 400);

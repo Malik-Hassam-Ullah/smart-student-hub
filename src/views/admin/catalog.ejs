@@ -1,0 +1,48 @@
+<%- include('./partials/admin-header') %>
+<div class="wp-page-header"><h1>Programs & categories</h1></div>
+<nav class="catalog-tabs" aria-label="Manage content groups">
+  <% for (const [key,label] of Object.entries({resource:'Resource categories', program:'Programs', blog:'Blog categories'})) { %>
+    <a class="wp-btn <%= key === kind ? 'wp-btn-primary' : '' %>" href="/admin/catalog?kind=<%= key %>"><%= label %></a>
+  <% } %>
+</nav>
+<div class="catalog-layout">
+  <form class="wp-postbox" method="post" action="/admin/catalog/<%= kind %>/save">
+    <div class="wp-postbox-header"><%= editing ? 'Edit' : 'Add' %> <%= labels[kind].toLowerCase() %></div>
+    <div class="wp-postbox-body">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
+      <input type="hidden" name="id" value="<%= editing?.id || '' %>"/>
+      <div class="wp-form-field">
+        <label for="groupName">Name</label>
+        <input class="wp-input" id="groupName" name="name" dir="auto" required maxlength="100" value="<%= editing?.name || '' %>" placeholder="<%= kind === 'program' ? 'e.g. BS Computer Science' : kind === 'resource' ? 'e.g. Study notes' : 'e.g. Exam tips' %>"/>
+      </div>
+      <div class="wp-form-field">
+        <label for="groupDetail"><%= kind === 'program' ? 'Level' : 'Description' %> (optional)</label>
+        <input class="wp-input" id="groupDetail" name="detail" dir="auto" maxlength="300" value="<%= editing?.level || editing?.description || '' %>"/>
+      </div>
+      <button class="wp-btn wp-btn-primary"><%= editing ? 'Save changes' : 'Add ' + labels[kind].toLowerCase() %></button>
+      <% if (editing) { %><a class="wp-btn" href="/admin/catalog?kind=<%= kind %>">Cancel</a><% } %>
+      <p class="help-text"><%= kind === 'program' ? 'Programs appear on the homepage and in resource and quiz forms.' : kind === 'resource' ? 'Categories appear on the homepage and in the resource library.' : 'Choose the category when writing a blog post.' %> Renaming keeps existing links working.</p>
+    </div>
+  </form>
+  <section class="wp-postbox">
+    <div class="wp-postbox-header">Available now (<%= items.length %>)</div>
+    <% if (!items.length) { %><p class="wp-postbox-body">Add your first <%= labels[kind].toLowerCase() %> to get started.</p><% } %>
+    <% for (const item of items) { %>
+      <div class="catalog-row">
+        <strong dir="auto"><%= item.name %></strong>
+        <% if (kind !== 'blog') { %><a href="<%= kind === 'program' ? '/program/' : '/resources/' %><%= item.slug %>" target="_blank" rel="noopener">View</a><% } %>
+        <% if (item.id) { %>
+          <a class="wp-btn" href="/admin/catalog?kind=<%= kind %>&edit=<%= item.id %>">Edit</a>
+          <% if (!item.builtIn) { %>
+            <form action="/admin/catalog/<%= kind %>/delete" method="post">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
+              <input type="hidden" name="id" value="<%= item.id %>"/>
+              <button class="wp-btn wp-btn-danger" data-confirm="Remove this unused item?">Remove</button>
+            </form>
+          <% } %>
+        <% } %>
+      </div>
+    <% } %>
+  </section>
+</div>
+<%- include('./partials/admin-footer') %>

@@ -9,6 +9,16 @@ function notFoundHandler(req, res) {
 }
 
 function errorHandler(err, req, res, _next) {
+  if (/fetch failed|Supabase is not configured/i.test(err.message || '')) {
+    const message = 'The study database is unavailable. Please try again later.';
+    console.error('Database connection failed:', err.message);
+    if (req.originalUrl.startsWith('/api/')) {
+      return res.status(503).json({ ok: false, data: null, error: message });
+    }
+    return res.status(503).render('public/error', {
+      title: 'Service temporarily unavailable', statusCode: 503, message,
+    });
+  }
   const status = Number(err.status || err.statusCode || 500);
   const message =
     status >= 500 && process.env.NODE_ENV === 'production'

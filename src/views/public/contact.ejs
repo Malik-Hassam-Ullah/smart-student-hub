@@ -1,11 +1,18 @@
 <%- include('../partials/header') %>
 <section class="section">
-  <div class="container" style="max-width:760px;">
+  <div class="container">
     <nav class="breadcrumb"><a href="/">Home</a> / <span>Contact Us</span></nav>
-    <div class="card" style="padding:26px;">
-      <h1 style="margin:0 0 6px;font-size:1.75rem;">Contact Us</h1>
-      <p style="margin:0 0 18px;color:var(--text-muted);">Need a specific solved assignment, key book, or have a question? Send us a message below.</p>
-
+    <div class="contact-layout">
+      <div>
+        <h1>Contact us</h1>
+        <p>Have a question or found a broken link? Include your course code and semester so we can find the right material.</p>
+        <div class="contact-details">
+          <% if (siteSettings.general.email) { %><a href="mailto:<%= siteSettings.general.email %>"><%- include('../partials/icon',{name:'mail'}) %><%= siteSettings.general.email %></a><% } %>
+          <% if (siteSettings.general.phone) { %><a href="tel:<%= siteSettings.general.phone %>"><%- include('../partials/icon',{name:'phone'}) %><%= siteSettings.general.phone %></a><% } %>
+          <a href="/requests"><%- include('../partials/icon',{name:'book-open'}) %>Request missing study material</a>
+        </div>
+      </div>
+      <div class="card">
       <% if (success) { %>
         <div class="alert alert-success">Thank you! Your message has been received. Our team will respond shortly.</div>
       <% } %>
@@ -40,6 +47,7 @@
 
         <button type="submit" class="btn btn-primary">Send Message</button>
       </form>
+      </div>
     </div>
   </div>
 </section>

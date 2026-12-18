@@ -1,26 +1,61 @@
 (function () {
   // 1. Dark Mode Toggle
   const root = document.documentElement;
-  const savedTheme = localStorage.getItem('sh_theme');
-  if (savedTheme === 'dark' || savedTheme === 'light') {
-    root.setAttribute('data-theme', savedTheme);
-  }
   const themeBtn = document.getElementById('themeToggle');
   if (themeBtn) {
     themeBtn.addEventListener('click', () => {
       const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', next);
-      localStorage.setItem('sh_theme', next);
+      try { localStorage.setItem('sh_theme', next); } catch {}
     });
   }
 
   // 2. Mobile Nav Drawer
   const navBtn = document.getElementById('navToggle');
   const drawer = document.getElementById('mobileDrawer');
+  const account = document.querySelector('.account-menu');
+  if (account) {
+    document.addEventListener('click', event => {
+      if (!account.contains(event.target)) account.open = false;
+    });
+    document.addEventListener('focusin', event => {
+      if (!account.contains(event.target)) account.open = false;
+    });
+    account.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        account.open = false;
+        account.querySelector('summary').focus();
+      }
+    });
+  }
   if (navBtn && drawer) {
+    const bar = navBtn.closest('.header-inner');
+    const nav = bar.querySelector('.main-nav');
+    // Custom menu labels can exceed the available width even on desktop.
+    function fitNavigation() {
+      bar.classList.remove('compact');
+      if (nav.scrollWidth > nav.clientWidth + 1) bar.classList.add('compact');
+      if (!navBtn.offsetWidth && drawer.classList.contains('open')) navBtn.click();
+      if (account && !account.offsetWidth) account.open = false;
+    }
+    window.addEventListener('resize', fitNavigation);
+    document.fonts?.ready.then(fitNavigation);
+    bar.querySelector('img.brand-custom-img')?.addEventListener('load', fitNavigation);
     navBtn.addEventListener('click', () => {
       const open = drawer.classList.toggle('open');
+      if (open && account) account.open = false;
       navBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      navBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    });
+    fitNavigation();
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && drawer.classList.contains('open')) {
+        navBtn.click();
+        navBtn.focus();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (drawer.classList.contains('open') && !drawer.contains(event.target) && !navBtn.contains(event.target)) navBtn.click();
     });
   }
 
@@ -104,13 +139,33 @@
   const acBox = document.getElementById('liveAutocompleteBox');
   if (liveInput && acBox) {
     let acTimer = null;
+    let sequence = 0;
+    function dismiss() {
+      sequence++;
+      clearTimeout(acTimer);
+      acBox.classList.remove('open');
+    }
+    liveInput.form.parentElement.addEventListener('keydown', (event) => {
+      if (!acBox.classList.contains('open')) return;
+      if (event.key === 'Escape') {
+        dismiss();
+        liveInput.focus();
+      }
+      if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+        event.preventDefault();
+        const links = [liveInput, ...acBox.querySelectorAll('a')];
+        const index = links.indexOf(document.activeElement);
+        links[(index + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length].focus();
+      }
+    });
     function esc(s) {
       const d = document.createElement('div');
       d.textContent = s == null ? '' : String(s);
       return d.innerHTML;
     }
     liveInput.addEventListener('input', () => {
-      clearTimeout(acTimer);
+      dismiss();
+      const current = sequence;
       const val = liveInput.value.trim();
       if (val.length < 2) {
         acBox.classList.remove('open');
@@ -121,7 +176,7 @@
         try {
           const res = await fetch('/api/autocomplete?q=' + encodeURIComponent(val));
           const json = await res.json();
-          if (!json.ok) return;
+          if (!json.ok || current !== sequence) return;
           const { codes, resources, quizzes } = json.data;
           if (!codes.length && !resources.length && !quizzes.length) {
             acBox.innerHTML = `<div class="ac-item"><span>No instant match for "${esc(val)}"</span><a href="/requests?code=${encodeURIComponent(val)}">Request it →</a></div>`;
@@ -153,9 +208,7 @@
       }, 220);
     });
     document.addEventListener('click', (e) => {
-      if (!liveInput.contains(e.target) && !acBox.contains(e.target)) {
-        acBox.classList.remove('open');
-      }
+      if (!liveInput.contains(e.target) && !acBox.contains(e.target)) dismiss();
     });
   }
 
@@ -165,6 +218,8 @@
       const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
       const itemId = btn.getAttribute('data-bookmark-id');
       const itemType = btn.getAttribute('data-bookmark-type') || 'resource';
+      btn.disabled = true;
+      try {
       const res = await fetch('/api/bookmarks/toggle', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
@@ -178,7 +233,15 @@
       if (json.ok) {
         const saved = json.data.bookmarked;
         btn.textContent = saved ? '★ Saved in Study Folder' : '☆ Save to Study Folder';
+        btn.setAttribute('aria-pressed', String(saved));
         window.showToast(saved ? 'Saved to My Study Folder!' : 'Removed from Study Folder.');
+      } else {
+        window.showToast(json.error || 'Could not update your study folder.');
+      }
+      } catch {
+        window.showToast('Could not update your study folder. Please try again.');
+      } finally {
+        btn.disabled = false;
       }
     });
   });

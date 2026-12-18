@@ -1,0 +1,121 @@
+:root {
+  --wp-bg:#f4f7fc; --wp-border:#dce4f0; --wp-blue:#2458c5; --wp-blue-hover:#163f9b;
+  --wp-dark:#132747; --wp-dark-hover:#20395e; --wp-text:#192f50; --wp-muted:#567;
+}
+.wp-adminbar { height:54px; padding:0 20px; }
+.wp-adminbar .admin-site { font-weight:700; font-size:16px; gap:10px; }
+.wp-adminbar .wp-dropdown .bar-btn { background:var(--wp-blue); padding:8px 14px; font-weight:600; }
+.wp-dropdown:not(.open) .wp-dropdown-menu { display:none; }
+.wp-dropdown-menu { max-height:75vh; overflow:auto; border-radius:8px; }
+.wp-dropdown-menu a { display:block; padding:9px 16px; }
+.wp-sidebar { top:54px; padding:10px; }
+.wp-menu-link { border-radius:8px; padding:10px 8px; font-size:14px; }
+.wp-submenu { background:transparent; }
+.wp-menu-group.active:not(.open) .wp-submenu { display:none; }
+.wp-submenu a { padding:8px 12px 8px 36px; }
+.wp-main { margin-top:54px; padding:26px clamp(14px,3vw,42px); }
+.wp-main img,.wp-main input,.wp-main textarea,.wp-main select { max-width:100%; }
+.wp-main :is(input,textarea,select,button) { font-family:inherit; }
+.wp-main :is(input,textarea,select):focus-visible, summary:focus-visible { outline:2px solid #5087ee; outline-offset:1px; }
+.wp-page-header { justify-content:space-between; margin-bottom:20px; }
+.wp-page-header h1 { font-size:26px; font-weight:700; letter-spacing:-.6px; margin-right:auto; }
+.wp-main h2 { font-size:17px; }
+.wp-btn { border-radius:7px; min-height:35px; font-weight:600; padding:7px 12px; background:white; border-color:#bccde8; }
+.wp-btn.wp-btn-primary { background:var(--wp-blue); border-color:var(--wp-blue); color:white; }
+.wp-btn.wp-btn-primary:hover { background:var(--wp-blue-hover); }
+.wp-btn.wp-btn-danger { background:#fff3f2; color:#ac3026; border-color:#ffd4cd; }
+.wp-btn:disabled { opacity:.6; }
+.wp-postbox,.wp-table-wrap,.stat-card,.media-card,.wp-notice,.dropzone { border-radius:12px; box-shadow:0 2px 5px #142c5705; }
+.wp-postbox-header { padding:14px 18px; flex-wrap:wrap; gap:8px; }
+.wp-postbox-body { padding:18px; overflow-x:auto; }
+.wp-form-field label { color:#253c60; }
+.wp-input,.wp-select,.wp-textarea { color:var(--wp-text); border:1px solid #bfcee3; border-radius:7px; padding:9px 10px; min-height:39px; }
+.wp-editor-layout > *, .wp-grid-2 > *, .wp-postbox, .wp-main input, .wp-main select { min-width:0; }
+.wp-editor-layout .wp-form-field:last-child { margin-bottom:0; }
+.wp-editor-layout button[type=submit] { min-height:43px; }
+.wp-editor-layout summary,.inline-create summary { cursor:pointer; color:var(--wp-blue); }
+summary.wp-postbox-header { display:list-item; }
+.optional { margin-bottom:16px; }
+.optional summary { padding:8px 0; font-weight:600; }
+.inline-create { margin-top:6px; }
+.inline-create summary { list-style:none; font-weight:500; }
+.inline-create div { margin-top:6px; display:flex; gap:6px; }
+.inline-create small { color:#ad2926; }
+.create-panel { margin-bottom:28px; }
+.create-panel .wp-page-header { margin:0 0 12px; }
+.create-panel h2 { margin:0; }
+.create-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.create-grid a { display:flex; gap:13px; align-items:center; padding:16px; border:1px solid var(--wp-border); border-radius:13px; background:#fff; color:var(--wp-text); }
+.create-grid a:hover { border-color:var(--wp-blue); box-shadow:0 4px 16px #1d448311; }
+.create-grid strong { font-size:15px; }
+.create-grid small,.help-text { display:block; color:var(--wp-muted); font-size:13px; }
+.create-grid a > span:last-child { margin-left:auto; font-size:20px; color:var(--wp-blue); }
+.create-icon { flex:none; display:grid; place-items:center; background:#e9f0ff; color:var(--wp-blue); border-radius:11px; width:42px; height:42px; }
+.create-grid a:nth-child(3n+2) .create-icon { background:#def7ef; color:#067467; }
+.create-grid a:nth-child(3n) .create-icon { background:#fff0de; color:#ae5709; }
+.catalog-tabs,.catalog-row { display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
+.pick-media { margin-top:7px; }
+.file-picker { border:0; border-radius:14px; color:var(--wp-text); padding:22px; width:min(520px,94vw); }
+.file-picker::backdrop { background:#10243e80; }
+.file-picker header,.file-picker footer { display:flex; justify-content:space-between; align-items:center; }
+.file-picker header { margin-bottom:16px; font-size:18px; }
+.file-picker [role=status] { margin:12px 0; }
+.file-picker section { max-height:44vh; overflow:auto; margin-bottom:14px; }
+.file-picker section button { width:100%; padding:12px; background:white; color:var(--wp-blue); border:0; border-bottom:1px solid var(--wp-border); cursor:pointer; display:flex; align-items:center; gap:10px; overflow-wrap:anywhere; text-align:left; }
+.file-picker section button:hover { background:var(--wp-bg); }
+.file-picker section img { width:44px; height:44px; object-fit:cover; }
+.catalog-tabs { margin-bottom:18px; }
+.catalog-layout { display:grid; grid-template-columns:minmax(260px,1fr) minmax(0,2fr); gap:18px; align-items:start; }
+.catalog-row { padding:12px 16px; border-top:1px solid var(--wp-border); }
+.catalog-row strong { margin-right:auto; overflow-wrap:anywhere; }
+.wp-main .wp-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+@media(min-width:901px) { .wp-adminbar button.wp-mobile-toggle { display:none; } }
+@media(max-width:1150px) { .create-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:760px) {
+  .wp-main { padding:16px 12px; }
+  .wp-adminbar-right span,.wp-adminbar .admin-site { display:none; }
+  .wp-adminbar { padding:0 6px; }
+  .wp-adminbar-left,.wp-adminbar-right { gap:3px; }
+  .wp-main .wp-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .catalog-layout,.wp-grid-2,.wp-editor-layout { grid-template-columns:minmax(0,1fr); }
+  .wp-postbox-body { padding:13px; }
+  .wp-main .wp-tablenav-group { max-width:100%; }
+  .wp-main .wp-tablenav-group > * { max-width:100%; }
+  .wp-main .wp-input,.wp-main .wp-select,.wp-main .wp-textarea { font-size:16px; }
+  #questionsContainer [style*="grid-template-columns"] { grid-template-columns:minmax(0,1fr) !important; }
+  .wp-page-header h1 { font-size:22px; }
+}
+@media(max-width:580px) {
+  .create-grid { grid-template-columns:1fr; gap:8px; }
+  .create-grid a { padding:10px 12px; }
+  .create-grid small { font-size:12px; }
+  .create-icon { width:36px; height:36px; }
+}
+/* Admin reading scale and WordPress-style navigation */
+body.wp-admin-body { font:15px/1.58 "Segoe UI",system-ui,sans-serif; --wp-bg:#f4f6f8; --wp-dark:#10233a; --wp-blue:#1555ac; }
+.wp-adminbar .admin-site img { background:white; padding:2px; border-radius:5px; }
+.wp-main { margin-top:54px; padding-top:26px; }
+.wp-sidebar { width:232px; }
+.wp-menu-link > span:first-child { display:inline-flex; gap:10px; align-items:center; }
+.wp-menu-link svg { opacity:.86; flex-shrink:0; }
+.wp-sidebar .wp-menu-link { font-size:.895rem; font-weight:500; padding:10px 8px; border-radius:5px; }
+.wp-submenu a { font-size:14px; }
+.wp-main .wp-page-header h1 { font-size:clamp(1.5rem,2.4vw,2rem); line-height:1.25; font-weight:650; }
+.wp-main h2 { font-size:1.16rem; }
+.wp-main .wp-postbox-header { font-size:1rem; }
+.wp-main .wp-postbox-header svg { vertical-align:middle; margin-right:5px; }
+.wp-main :is(.wp-btn,.wp-list-table,.wp-row-actions,.wp-subsubsub,.stat-label) { font-size:14px; }
+.wp-main :is(.wp-input,.wp-select,.wp-textarea) { font-size:15px; line-height:1.45; }
+.wp-main :is(.wp-postbox,.wp-table-wrap,.stat-card,.create-grid a,.media-card) { border-radius:8px; }
+.wp-main .create-grid strong { font-size:16px; }
+.wp-main .create-grid small { font-size:14px; line-height:1.45; margin-top:3px; }
+.wp-list-table th { font-size:.86rem; }
+.wp-list-table tbody tr:hover { background:#eef5ff; }
+.wp-main .wp-btn { border-radius:5px; }
+.wp-main .wp-input,.wp-main .wp-select,.wp-main .wp-textarea { border-radius:5px; }
+@media(min-width:901px) { .wp-main { margin-left:232px; } }
+@media(max-width:760px) {
+  .wp-main { padding-top:18px; }
+  .wp-main :is(.wp-input,.wp-select,.wp-textarea) { font-size:16px; }
+  .wp-main .create-grid small { font-size:13px; }
+}

@@ -64,10 +64,12 @@
           <td><a href="/admin/users/<%= u.id %>/attempts" class="wp-btn">View Attempts</a></td>
           <td><%= formatDate(u.created_at) %></td>
           <td style="display:flex;gap:6px;">
+            <% if (!locals.localPreview) { %>
             <form action="/admin/users/<%= u.id %>/reset-password" method="POST" style="margin:0;">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
               <button type="submit" class="wp-btn">Reset PW</button>
             </form>
+            <% } %>
             <% if (u.id !== currentUser.id) { %>
               <form action="/admin/users/<%= u.id %>/delete" method="POST" style="margin:0;">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
